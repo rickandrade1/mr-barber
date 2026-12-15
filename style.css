@@ -84,7 +84,7 @@ a { color: inherit; }
   background: var(--preto); color: var(--creme);
   border-radius: 4px;
   font-weight: 600; font-size: 0.9375rem; text-decoration: none;
-  transition: background-color 0.2s ease;
+  transition: background-color 0.2s ease, transform 0.35s var(--curva);
 }
 .botao:hover { background: var(--grafite); }
 .botao--pequeno { min-height: 42px; padding: 0 1.1rem; font-size: 0.875rem; }
@@ -108,7 +108,7 @@ a { color: inherit; }
   border: 1.5px solid var(--latao); flex: none;
 }
 .status[data-aberto="true"]::before { background: var(--latao); }
-.status--escuro { color: rgba(244, 240, 232, 0.85); font-size: 0.9375rem; margin: 1.25rem 0 2rem; }
+.status--escuro { display: flex; color: rgba(244, 240, 232, 0.85); font-size: 0.9375rem; margin: 1.25rem 0 2rem; }
 
 /* ---------- Topo ---------- */
 .topo {
@@ -511,6 +511,8 @@ a { color: inherit; }
 .barra-acao.mostrar { transform: none; }
 .barra-acao .botao { box-shadow: 0 8px 24px rgba(5, 5, 6, 0.28); }
 .barra-acao .botao:focus-visible { outline-color: var(--latao); }
+/* Sobre as seções pretas o botão fica creme, senão some no fundo (o JS liga a classe) */
+.barra-acao.sobre-preto .botao { background: var(--creme); color: var(--preto); }
 .icone-whatsapp { width: 1.25rem; height: 1.25rem; flex: none; }
 
 @media (min-width: 768px) {
@@ -538,14 +540,14 @@ a { color: inherit; }
 .anima .corte__fio { transform: scaleX(0); }
 .anima .hero__base > * { opacity: 0; transform: translateY(24px); }
 
-.anima .hero.entrou .corte__camada { transform: none; transition: transform 1.3s var(--suave); }
-.anima .hero.entrou .corte__fio { transform: none; transition: transform 1.1s var(--suave) 0.45s; }
+.anima .hero.entrou .corte__camada { transform: none; transition: transform 0.9s var(--suave); }
+.anima .hero.entrou .corte__fio { transform: none; transition: transform 0.8s var(--suave) 0.25s; }
 .anima .hero.entrou .hero__base > * {
   opacity: 1; transform: none;
-  transition: opacity 0.9s var(--suave), transform 0.9s var(--suave);
+  transition: opacity 0.6s var(--suave), transform 0.6s var(--suave);
 }
-.anima .hero.entrou .hero__base > :nth-child(1) { transition-delay: 0.6s; }
-.anima .hero.entrou .hero__base > :nth-child(2) { transition-delay: 0.75s; }
+.anima .hero.entrou .hero__base > :nth-child(1) { transition-delay: 0.15s; }
+.anima .hero.entrou .hero__base > :nth-child(2) { transition-delay: 0.22s; }
 
 /* ---------- B. Manifesto: frase presa que acende palavra por palavra ---------- */
 .manifesto { position: relative; }
@@ -561,8 +563,8 @@ a { color: inherit; }
   text-align: center; text-wrap: balance;
 }
 /* Com animação: a seção fica alta e o palco gruda na tela enquanto a frase acende */
-.anima .manifesto { height: 220vh; height: 220svh; }
-@media (min-width: 960px) { .anima .manifesto { height: 260vh; height: 260svh; } }
+.anima .manifesto { height: 160vh; height: 160svh; }
+@media (min-width: 960px) { .anima .manifesto { height: 180vh; height: 180svh; } }
 .anima .manifesto__palco {
   position: sticky; top: var(--topo);
   height: calc(100svh - var(--topo)); min-height: 0;
@@ -571,10 +573,10 @@ a { color: inherit; }
 .palavra.acesa { color: var(--preto); }
 
 /* ---------- C. Revelação dos blocos ao entrar na tela ---------- */
-.anima .revelar { opacity: 0; transform: translateY(32px); }
+.anima .revelar { opacity: 0; transform: translateY(16px); }
 .anima .revelar.visivel {
   opacity: 1; transform: none;
-  transition: opacity 1s var(--suave), transform 1s var(--suave);
+  transition: opacity 0.6s var(--suave), transform 0.6s var(--suave);
   transition-delay: var(--atraso, 0s);
 }
 
@@ -592,8 +594,8 @@ a { color: inherit; }
   font-variant-numeric: tabular-nums; white-space: nowrap;
 }
 .numero__valor small { font-size: 0.42em; font-weight: 500; }
-/* Largura fixa para o número não empurrar o "R$" e o "h" enquanto conta */
-.numero__valor [data-contar] { display: inline-block; text-align: right; }
+/* O JS reserva a largura do número final só enquanto ele conta */
+.numero__valor [data-contar] { display: inline-block; }
 .numero__texto { color: var(--grafite); font-size: 0.9375rem; max-width: 16rem; }
 @media (min-width: 960px) {
   .numeros__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
@@ -640,10 +642,15 @@ a { color: inherit; }
 }
 .zoom__credito { font-size: 0.75rem; color: rgba(5, 5, 6, 0.6); }
 
-/* Com animação: a seção fica alta (3 telas) e o palco fica preso enquanto ela passa.
+/* Celular: a legenda sobe para não ficar atrás da barra do WhatsApp */
+@media (max-width: 767.98px) {
+  .zoom__legenda { bottom: calc(1rem + 52px + 1.5rem + env(safe-area-inset-bottom)); }
+}
+
+/* Com animação: a seção fica alta (2,2 telas) e o palco fica preso enquanto ela passa.
    O JS escreve três números de 0 a 1 na seção:
    --cheio (cartão vira tela cheia), --zoom (quanto aproxima) e --legenda (frase final). */
-.anima .zoom { height: 300vh; height: 300svh; padding: 0; }
+.anima .zoom { height: 220vh; height: 220svh; padding: 0; }
 .anima .zoom__palco {
   position: sticky; top: var(--topo); display: block; padding: 0; overflow: hidden;
   height: calc(100vh - var(--topo)); height: calc(100svh - var(--topo));
@@ -680,12 +687,15 @@ a { color: inherit; }
 .topo {
   background: rgba(244, 240, 232, 0);
   border-bottom-color: transparent;
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  backdrop-filter: saturate(180%) blur(20px);
+  -webkit-backdrop-filter: none;
+  backdrop-filter: none;
   transition: background-color 0.45s var(--suave), border-color 0.45s var(--suave), box-shadow 0.45s var(--suave);
 }
 .topo.rolou {
   background: rgba(244, 240, 232, 0.72);
+  /* Só desfoque: aumentar a saturação deixava o creme amarelado */
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
   border-bottom-color: var(--linha);
   box-shadow:
     inset 0 -1px 0 rgba(255, 255, 255, 0.35),   /* brilho fino na borda do vidro */
@@ -700,5 +710,62 @@ a { color: inherit; }
   html { scroll-behavior: auto; }
   *,
   *::before,
-  *::after { transition: none !important; animation: none !important; }
+  *::after {
+    /* Nada se move, mas cor e opacidade ainda mudam com suavidade (ajudam a entender) */
+    transition-property: opacity, color, background-color, border-color !important;
+    animation: none !important;
+  }
+  .botao:active, .barbeiro:active, .sanfona summary:active { transform: none !important; }
+}
+
+
+/* =========================================================
+   H. Toque e leitura (princípios de interface da Apple)
+   ========================================================= */
+
+/* ---------- Resposta no toque ----------
+   O botão cede no instante em que o dedo encosta, não quando solta.
+   Desce rápido (0,1 s) e volta macio (0,35 s). */
+a, label, summary, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.botao:active { transform: scale(0.97); transition-duration: 0.1s; }
+.item:active { background: rgba(244, 240, 232, 0.1); transition-duration: 0.05s; }
+.barbeiro, .sanfona summary { transition: transform 0.35s var(--curva); }
+.barbeiro:active, .sanfona summary:active { transform: scale(0.985); transition-duration: 0.1s; }
+
+/* Links de texto: mesma aparência, área de toque de 44px */
+.link { display: inline-flex; align-items: center; min-height: 44px; }
+.topo__marca { display: inline-flex; align-items: center; min-height: 44px; }
+
+/* ---------- Letras conforme o tamanho ----------
+   Título grande fecha um pouco o espaço entre letras; texto pequeno abre. */
+h2, .hero h1, .manifesto__frase, .zoom__legenda { letter-spacing: -0.015em; }
+.status, .comanda__data, .comanda__rotulo, .zoom__credito,
+.depoimentos__aviso, .fechamento__legal { letter-spacing: 0.01em; }
+
+/* ---------- Topo: só a sombra separa, sem linha dura ---------- */
+.topo.rolou { border-bottom-color: transparent; }
+
+/* ---------- Perguntas abrem e fecham com suavidade ----------
+   Pode clicar de novo no meio: volta do ponto em que está.
+   Navegador antigo abre na hora, como antes. */
+@media (prefers-reduced-motion: no-preference) {
+  @supports (interpolate-size: allow-keywords) {
+    :root { interpolate-size: allow-keywords; }
+    .sanfona details::details-content {
+      height: 0; opacity: 0; overflow: clip;
+      transition: height 0.35s var(--suave), opacity 0.25s ease, content-visibility 0.35s allow-discrete;
+    }
+    .sanfona details[open]::details-content { height: auto; opacity: 1; }
+  }
+}
+
+/* ---------- Preferências do aparelho ---------- */
+/* Menos transparência: topo sólido, sem desfoque */
+@media (prefers-reduced-transparency: reduce) {
+  .topo.rolou { background: var(--creme); -webkit-backdrop-filter: none; backdrop-filter: none; }
+}
+/* Mais contraste: topo sólido com linha definida e textos de apoio mais fortes */
+@media (prefers-contrast: more) {
+  :root { --grafite: #050506; --apagado: #262622; --linha: rgba(5, 5, 6, 0.6); --linha-clara: rgba(244, 240, 232, 0.6); }
+  .topo.rolou { background: var(--creme); border-bottom-color: var(--preto); -webkit-backdrop-filter: none; backdrop-filter: none; }
 }

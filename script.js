@@ -5,6 +5,9 @@
 // Avisa o CSS que o JS está ativo
 document.documentElement.classList.add('js');
 
+// No iPhone, o :active do CSS só responde ao toque se existir um ouvinte de toque
+document.addEventListener('touchstart', () => {}, { passive: true });
+
 // O visitante pediu "reduzir movimento" no aparelho?
 const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -202,6 +205,17 @@ if (botaoHero && barra) {
     atualizarBarra();
   });
   outrosBotoes.forEach((botao) => observarOutros.observe(botao));
+
+  // Seção preta atrás da barra? Olha só uma faixa fina na altura do botão
+  const pretasAtras = new Set();
+  const observarPretas = new IntersectionObserver((entradas) => {
+    entradas.forEach((entrada) => {
+      if (entrada.isIntersecting) pretasAtras.add(entrada.target);
+      else pretasAtras.delete(entrada.target);
+    });
+    barra.classList.toggle('sobre-preto', pretasAtras.size > 0);
+  }, { rootMargin: '-94% 0px -5% 0px' });
+  document.querySelectorAll('.servicos, .fechamento').forEach((secao) => observarPretas.observe(secao));
 }
 
 /* =========================================================
@@ -259,7 +273,7 @@ if (comAnimacao) {
   blocos.forEach((bloco) => {
     const ordem = contagemPorPai.get(bloco.parentElement) || 0;
     contagemPorPai.set(bloco.parentElement, ordem + 1);
-    bloco.style.setProperty('--atraso', `${Math.min(ordem * 0.09, 0.45)}s`);
+    bloco.style.setProperty('--atraso', `${Math.min(ordem * 0.05, 0.2)}s`);
     bloco.classList.add('revelar');
   });
 
@@ -388,14 +402,15 @@ if (comAnimacao) {
      Quando a faixa aparece, cada número conta até o valor final,
      desacelerando no fim (como um contador mecânico parando). */
   const contadores = [...document.querySelectorAll('[data-contar]')];
-  contadores.forEach((el) => {
-    el.style.minWidth = `${el.dataset.contar.length}ch`;
-    el.textContent = '0';
-  });
+  contadores.forEach((el) => { el.textContent = '0'; });
 
   const contar = (el, atraso) => {
     const final = Number(el.dataset.contar);
     const duracao = 1500;
+    // Mede o número final e reserva essa largura, para o "h" não andar durante a contagem
+    el.textContent = String(final);
+    el.style.minWidth = `${el.getBoundingClientRect().width}px`;
+    el.textContent = '0';
     let inicio = null;
     const passo = (agora) => {
       if (inicio === null) inicio = agora + atraso;
@@ -403,6 +418,7 @@ if (comAnimacao) {
       const suave = 1 - (1 - t) ** 3; // desacelera no fim
       el.textContent = String(Math.round(suave * final));
       if (t < 1) requestAnimationFrame(passo);
+      else el.style.minWidth = ''; // terminou: largura natural
     };
     requestAnimationFrame(passo);
   };
