@@ -1,0 +1,704 @@
+/* =========================================================
+   Mr. Barber — versão Apple (animações na rolagem)
+   Celular primeiro: o estilo base é do celular e os
+   @media (min-width) acrescentam o que muda no computador.
+   ========================================================= */
+
+/* ---------- Cores e medidas da marca ---------- */
+:root {
+  --creme: #F4F0E8;     /* fundo da página */
+  --creme-2: #EAE3D6;   /* fundo de apoio (fotos ainda sem arquivo) */
+  --papel: #FBF8F2;     /* papel da comanda */
+  --preto: #050506;     /* texto e botões */
+  --grafite: #262622;   /* texto de apoio */
+  --apagado: #57534A;   /* texto pequeno no creme (contraste acima de 6:1) */
+  --latao: #B08D57;     /* só linhas e detalhes, nunca texto no creme */
+  --linha: rgba(5, 5, 6, 0.14);
+  --linha-clara: rgba(244, 240, 232, 0.16);
+
+  --titulo: 'Oswald', 'Arial Narrow', sans-serif;
+  --texto: 'Manrope', system-ui, sans-serif;
+
+  --borda: clamp(1.25rem, 4vw, 3rem);   /* respiro nas laterais */
+  --topo: 64px;                          /* altura do topo fixo */
+  --curva: cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+
+/* ---------- Base ---------- */
+*,
+*::before,
+*::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topo) + 1rem); }
+
+body {
+  margin: 0;
+  background: var(--creme);
+  color: var(--preto);
+  font-family: var(--texto);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+img { max-width: 100%; display: block; }
+
+h1, h2, h3 {
+  margin: 0;
+  font-family: var(--titulo);
+  font-weight: 500;
+  line-height: 1.05;
+}
+
+h2 { font-size: clamp(2.25rem, 6vw, 3.75rem); font-weight: 600; }
+h3 { font-size: 1.25rem; }
+
+p { margin: 0; }
+
+a { color: inherit; }
+
+/* Foco visível em tudo que é clicável (preto no creme, latão no escuro) */
+:focus-visible { outline: 2px solid var(--preto); outline-offset: 3px; }
+
+.wrap { width: min(100% - 2 * var(--borda), 1200px); margin-inline: auto; }
+
+.secao { padding-block: clamp(4.5rem, 11vw, 8.5rem); }
+
+/* Texto só para leitores de tela */
+.so-leitor {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+/* Atalho "pular para o conteúdo": aparece só com o teclado */
+.pular {
+  position: absolute; left: 1rem; top: -4rem; z-index: 100;
+  padding: 0.75rem 1rem; background: var(--preto); color: var(--creme);
+}
+.pular:focus { top: 1rem; }
+
+/* ---------- Botões e links ---------- */
+.botao {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.6rem;
+  min-height: 52px; padding: 0 1.6rem;
+  background: var(--preto); color: var(--creme);
+  border-radius: 4px;
+  font-weight: 600; font-size: 0.9375rem; text-decoration: none;
+  transition: background-color 0.2s ease;
+}
+.botao:hover { background: var(--grafite); }
+.botao--pequeno { min-height: 42px; padding: 0 1.1rem; font-size: 0.875rem; }
+.botao--cheio { width: 100%; }
+.botao--claro { background: var(--creme); color: var(--preto); }
+.botao--claro:hover { background: var(--papel); }
+
+.link {
+  font-weight: 600; text-decoration: underline;
+  text-decoration-color: var(--latao); text-decoration-thickness: 1px; text-underline-offset: 5px;
+}
+.link:hover { text-decoration-thickness: 2px; }
+
+/* ---------- Aberto / fechado (o JS preenche) ---------- */
+.status {
+  display: inline-flex; align-items: center; gap: 0.5rem;
+  font-size: 0.8125rem; color: var(--grafite);
+}
+.status::before {
+  content: ""; width: 0.5rem; height: 0.5rem; border-radius: 50%;
+  border: 1.5px solid var(--latao); flex: none;
+}
+.status[data-aberto="true"]::before { background: var(--latao); }
+.status--escuro { color: rgba(244, 240, 232, 0.85); font-size: 0.9375rem; margin: 1.25rem 0 2rem; }
+
+/* ---------- Topo ---------- */
+.topo {
+  position: sticky; top: 0; z-index: 50;
+  height: var(--topo);
+  display: flex; align-items: center; gap: 1rem;
+  padding-inline: var(--borda);
+  background: rgba(244, 240, 232, 0.92);
+  backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--linha);
+}
+.topo__marca {
+  font-family: var(--titulo); font-weight: 600; font-size: 1.3rem;
+  text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none;
+}
+.topo .status { margin-left: auto; text-align: right; line-height: 1.25; }
+.topo__botao { display: none; }
+
+@media (min-width: 640px) {
+  .topo__botao { display: inline-flex; }
+  .topo .status { font-size: 0.875rem; }
+}
+
+/* =========================================================
+   1. Hero: o nome em destaque
+   ========================================================= */
+.hero {
+  min-height: calc(100svh - var(--topo));
+  max-width: 1600px; margin-inline: auto;
+  display: flex; flex-direction: column;
+  padding: clamp(1.5rem, 5vh, 3rem) var(--borda) clamp(2rem, 5vh, 3rem);
+}
+
+/* Área do nome: as duas camadas ficam uma sobre a outra */
+.corte {
+  position: relative;
+  margin-block: auto;  /* centraliza o nome no espaço que sobra */
+  padding-block: 1.5rem;
+  user-select: none;
+}
+.corte__camada { color: var(--preto); }
+
+.marca { display: block; width: 100%; height: auto; overflow: visible; }
+.marca text { font-family: var(--titulo); font-weight: 600; fill: currentColor; }
+/* Celular: nome em duas linhas (fica maior). Computador: uma linha só */
+.marca--larga { display: none; }
+@media (min-width: 720px) {
+  .marca--alta { display: none; }
+  .marca--larga { display: block; }
+}
+
+/* Texto do hero */
+.hero__base { display: grid; gap: 1.5rem; margin-top: 2rem; }
+.hero h1 { font-size: clamp(2rem, 4.2vw, 3.25rem); }
+.hero h1 span { display: block; }
+.hero__lado { display: grid; gap: 1.5rem; max-width: 34rem; }
+.hero__texto { color: var(--grafite); }
+.hero__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
+
+@media (min-width: 960px) {
+  .hero__base { grid-template-columns: 1.1fr 1fr; align-items: end; column-gap: 4rem; }
+    .hero__lado { justify-self: end; }
+}
+
+/* =========================================================
+   2. O atendimento: etapas e fotos
+   ========================================================= */
+.ritual__grade { display: grid; gap: 3.5rem; }
+.ritual__intro { margin-top: 1.25rem; color: var(--grafite); max-width: 30rem; }
+
+/* Lista numerada (é uma sequência de verdade) */
+.etapas { list-style: none; margin: 2.5rem 0 0; padding: 0; counter-reset: etapa; }
+.etapas li {
+  counter-increment: etapa;
+  display: grid; grid-template-columns: 2.5rem 1fr; column-gap: 0.75rem;
+  padding: 1.25rem 0;
+  border-top: 1px solid var(--latao);
+}
+.etapas li::before {
+  content: counter(etapa);
+  grid-row: span 2;
+  font-family: var(--titulo); font-weight: 500; font-size: 1.5rem; line-height: 1.1;
+}
+.etapas h3 { font-size: 1.375rem; }
+.etapas p { color: var(--grafite); margin-top: 0.25rem; }
+.ritual__nota { margin-top: 1.5rem; font-size: 0.9375rem; color: var(--apagado); }
+
+/* Fotos: tamanho máximo pensado para ficarem nítidas em telas de alta densidade */
+.ritual__fotos { position: relative; }
+.foto { position: relative; margin: 0; overflow: hidden; background: var(--creme-2); border-radius: 4px; }
+.foto img { width: 100%; height: 100%; object-fit: cover; }
+.foto--larga { max-width: 960px; aspect-ratio: 16 / 9; }
+.foto--alta {
+  width: min(56%, 424px); aspect-ratio: 4 / 5;
+  margin: -24% 4% 0 auto;
+  border: 6px solid var(--creme);
+}
+
+/* Foto que ainda não está na pasta: mostra onde salvar */
+.foto__falta { display: none; }
+.foto--vazia img { visibility: hidden; }
+.foto--vazia .foto__falta {
+  display: grid; place-items: center; position: absolute; inset: 0;
+  padding: 1rem; text-align: center; font-size: 0.8125rem; color: var(--apagado);
+}
+
+@media (min-width: 960px) {
+  .ritual__grade { grid-template-columns: 5fr 7fr; column-gap: 5rem; align-items: center; }
+  .foto--alta { width: min(44%, 424px); margin-top: -20%; }
+}
+
+/* =========================================================
+   3. Monte seu atendimento (fundo preto, comanda de papel)
+   ========================================================= */
+.servicos { background: var(--preto); color: var(--creme); }
+.servicos :focus-visible { outline-color: var(--latao); }
+
+.cabeca { max-width: 40rem; }
+.cabeca p { margin-top: 1rem; color: rgba(244, 240, 232, 0.8); }
+
+.monte { display: grid; gap: 3.5rem; margin-top: 3rem; }
+
+.cardapio__combo {
+  padding-left: 1rem; border-left: 2px solid var(--latao);
+  color: rgba(244, 240, 232, 0.8);
+}
+.cardapio__combo strong { color: var(--creme); font-weight: 600; }
+.cardapio__produto { margin-top: 2rem; font-size: 0.9375rem; color: rgba(244, 240, 232, 0.7); }
+
+.grupo { border: 0; margin: 2.5rem 0 0; padding: 0; min-width: 0; }
+.grupo legend {
+  padding: 0 0 0.75rem;
+  font-family: var(--titulo); font-weight: 500; font-size: 1.375rem;
+}
+
+/* Cada serviço é uma linha inteira clicável */
+.item {
+  position: relative;
+  display: grid; grid-template-columns: 1.25rem 1fr auto; align-items: center; gap: 1rem;
+  min-height: 58px; padding: 0.5rem 0.25rem;
+  border-top: 1px solid var(--linha-clara);
+  cursor: pointer;
+  transition: background-color 0.2s ease;
+}
+.grupo .item:last-of-type { border-bottom: 1px solid var(--linha-clara); }
+.item:hover { background: rgba(244, 240, 232, 0.04); }
+
+/* A caixinha de verdade fica invisível, mas continua funcionando no teclado */
+.item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.item__caixa {
+  width: 1.25rem; height: 1.25rem; border-radius: 3px;
+  border: 1.5px solid rgba(244, 240, 232, 0.55);
+  display: grid; place-items: center;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
+}
+.item__caixa::after {
+  content: ""; width: 0.35rem; height: 0.65rem; margin-top: -0.15rem;
+  border: solid var(--preto); border-width: 0 2px 2px 0;
+  transform: rotate(45deg) scale(0);
+  transition: transform 0.15s ease;
+}
+.item input:checked + .item__caixa { background: var(--latao); border-color: var(--latao); }
+.item input:checked + .item__caixa::after { transform: rotate(45deg) scale(1); }
+.item input:focus-visible + .item__caixa { outline: 2px solid var(--latao); outline-offset: 3px; }
+.item__nome { font-weight: 500; }
+.item__preco { font-family: var(--titulo); font-weight: 500; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+
+/* A comanda */
+.comanda__papel {
+  position: relative;
+  padding: 1.75rem 1.5rem 2.25rem;
+  background: var(--papel); color: var(--preto);
+  border-radius: 4px 4px 0 0;
+}
+/* Borda de baixo picotada, como papel destacado */
+.comanda__papel::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -10px; height: 10px;
+  background: radial-gradient(circle at 8px 10px, transparent 6px, var(--papel) 6.5px) repeat-x;
+  background-size: 16px 10px;
+}
+.comanda__topo {
+  display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0.25rem 1rem;
+  padding-bottom: 1rem; border-bottom: 1px dashed rgba(5, 5, 6, 0.3);
+}
+.comanda__topo h3 { font-size: 1.5rem; font-weight: 600; }
+.comanda__data { font-size: 0.8125rem; color: var(--apagado); }
+
+.comanda__itens { list-style: none; margin: 0; padding: 0; }
+.comanda__itens li {
+  display: flex; align-items: baseline; gap: 0.5rem;
+  padding-top: 0.85rem;
+}
+/* Pontinhos entre o nome e o preço */
+.comanda__pontos { flex: 1; border-bottom: 1px dotted rgba(5, 5, 6, 0.35); transform: translateY(-0.3rem); }
+.comanda__nome::first-letter { text-transform: uppercase; }
+.comanda__valor { font-variant-numeric: tabular-nums; font-weight: 600; }
+.comanda__desconto { color: var(--grafite); font-size: 0.9375rem; }
+
+/* Linha nova entra como se estivesse sendo impressa */
+.comanda__itens li.nova { animation: imprimir 0.35s var(--curva); }
+@keyframes imprimir {
+  from { opacity: 0; transform: translateY(-0.5rem); }
+  to { opacity: 1; transform: none; }
+}
+
+.comanda__vazia { padding-top: 1rem; color: var(--apagado); font-size: 0.9375rem; }
+
+.comanda__total {
+  display: flex; align-items: baseline; justify-content: space-between;
+  margin-top: 1.25rem; padding-top: 1rem;
+  border-top: 1px dashed rgba(5, 5, 6, 0.3);
+  font-weight: 600;
+}
+.comanda__total strong {
+  font-family: var(--titulo); font-weight: 600; font-size: 2.5rem; line-height: 1;
+  font-variant-numeric: tabular-nums;
+}
+.comanda__total strong.mudou { animation: bater 0.3s var(--curva); }
+@keyframes bater {
+  from { transform: translateY(-4px); opacity: 0.4; }
+  to { transform: none; opacity: 1; }
+}
+
+.comanda__barbeiro { display: grid; gap: 0.4rem; margin-top: 1.5rem; font-size: 0.875rem; font-weight: 600; }
+.comanda__barbeiro select {
+  appearance: none; -webkit-appearance: none;
+  min-height: 48px; padding: 0 2.5rem 0 0.9rem;
+  font: inherit; font-weight: 500; font-size: 1rem; color: var(--preto);
+  background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23050506' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
+  border: 1px solid rgba(5, 5, 6, 0.3); border-radius: 4px;
+}
+.comanda__barbeiro select:focus-visible { outline-color: var(--preto); }
+
+.comanda__mensagem {
+  margin: 1.5rem 0;
+  padding: 0.75rem 0.9rem;
+  background: var(--creme);
+  border-left: 2px solid var(--latao);
+}
+.comanda__rotulo { font-size: 0.75rem; font-weight: 600; color: var(--apagado); }
+.comanda__previa { margin-top: 0.25rem; font-size: 0.875rem; color: var(--grafite); line-height: 1.5; }
+.comanda .botao:focus-visible { outline-color: var(--preto); }
+
+@media (min-width: 960px) {
+  .monte { grid-template-columns: 1fr minmax(340px, 400px); column-gap: 5rem; align-items: start; }
+  .cardapio { grid-column: 1; }
+  /* A comanda acompanha a rolagem só dentro da seção */
+  .comanda { position: sticky; top: calc(var(--topo) + 1.5rem); }
+}
+
+/* =========================================================
+   4. Formas de atendimento e barbeiros
+   ========================================================= */
+.equipe__grade { display: grid; gap: 4.5rem; }
+.equipe__sub { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+
+.formas { display: grid; gap: 1.75rem; margin-top: 2.5rem; }
+.forma { padding-top: 1.25rem; border-top: 1px solid var(--latao); }
+.forma h3 { font-size: 1.375rem; }
+.forma p { margin-top: 0.5rem; color: var(--grafite); }
+
+.barbeiros { list-style: none; margin: 2rem 0 0; padding: 0; }
+.barbeiros li { border-top: 1px solid var(--linha); }
+.barbeiros li:last-child { border-bottom: 1px solid var(--linha); }
+.barbeiro { display: grid; gap: 0.35rem; padding: 1.5rem 0 1.75rem; text-decoration: none; }
+.barbeiro__info { color: var(--grafite); }
+.barbeiro__acao {
+  font-weight: 600; font-size: 0.9375rem;
+  text-decoration: underline; text-decoration-color: var(--latao);
+  text-decoration-thickness: 1px; text-underline-offset: 5px;
+}
+
+/* Nome do barbeiro: duas metades por cima do texto, separadas por um risco diagonal */
+.barbeiro__nome {
+  position: relative; justify-self: start;
+  font-family: var(--titulo); font-weight: 600;
+  font-size: clamp(3.25rem, 10vw, 5.5rem); line-height: 1;
+  color: transparent; /* o texto real fica por baixo, para leitores de tela */
+}
+.barbeiro__nome::before,
+.barbeiro__nome::after {
+  content: attr(data-nome);
+  position: absolute; inset: 0;
+  color: var(--preto);
+  transition: transform 0.45s var(--curva);
+}
+.barbeiro__nome::before { clip-path: polygon(0 0, 100% 0, 100% 30%, 0 75%); }
+.barbeiro__nome::after { clip-path: polygon(0 75%, 100% 30%, 100% 100%, 0 100%); }
+.barbeiro__risco {
+  position: absolute; inset: 0; z-index: 1;
+  /* um fio fino na mesma diagonal do corte das metades */
+  clip-path: polygon(0 74%, 100% 29%, 100% 31%, 0 76%);
+  background: var(--latao);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+.barbeiro:hover .barbeiro__nome::before,
+.barbeiro:focus-visible .barbeiro__nome::before { transform: translate(0.06em, -0.04em); }
+.barbeiro:hover .barbeiro__nome::after,
+.barbeiro:focus-visible .barbeiro__nome::after { transform: translate(-0.06em, 0.04em); }
+.barbeiro:hover .barbeiro__risco,
+.barbeiro:focus-visible .barbeiro__risco { opacity: 1; }
+
+@media (min-width: 640px) {
+  .formas { grid-template-columns: 1fr 1fr; }
+}
+@media (min-width: 960px) {
+  .equipe__grade { grid-template-columns: 1fr 1fr; column-gap: 6rem; align-items: start; }
+  .equipe__sub { margin-top: 0; }
+}
+
+/* =========================================================
+   5. Perguntas e depoimentos
+   ========================================================= */
+.duvidas { padding-top: 0; }
+.duvidas__grade { display: grid; gap: 4.5rem; }
+
+.sanfona { margin-top: 2rem; border-top: 1px solid var(--linha); }
+.sanfona details { border-bottom: 1px solid var(--linha); }
+.sanfona summary {
+  position: relative; list-style: none; cursor: pointer;
+  padding: 1.25rem 2.5rem 1.25rem 0;
+  font-weight: 600;
+}
+.sanfona summary::-webkit-details-marker { display: none; }
+/* Sinal de + feito com duas linhas de latão; vira – quando abre */
+.sanfona summary::before,
+.sanfona summary::after {
+  content: ""; position: absolute; right: 0.25rem; top: 50%;
+  width: 14px; height: 1.5px; background: var(--latao);
+  transition: transform 0.25s var(--curva);
+}
+.sanfona summary::after { transform: rotate(90deg); }
+.sanfona details[open] summary::after { transform: rotate(0deg); }
+.sanfona details p { padding: 0 2.5rem 1.25rem 0; color: var(--grafite); }
+
+.depoimentos__aviso { margin-top: 0.75rem; font-size: 0.8125rem; color: var(--apagado); }
+.depoimento { margin: 2.25rem 0 0; }
+.depoimento::before { content: ""; display: block; width: 2.5rem; height: 1px; background: var(--latao); margin-bottom: 1rem; }
+.depoimento blockquote {
+  margin: 0;
+  font-family: var(--titulo); font-weight: 500; font-size: clamp(1.375rem, 2.6vw, 1.75rem); line-height: 1.2;
+}
+.depoimento figcaption { margin-top: 0.6rem; font-size: 0.875rem; color: var(--apagado); }
+
+@media (min-width: 960px) {
+  .duvidas__grade { grid-template-columns: 1.15fr 1fr; column-gap: 6rem; align-items: start; }
+}
+
+/* =========================================================
+   6. Fechamento (fundo preto)
+   ========================================================= */
+.fechamento {
+  background: var(--preto); color: var(--creme);
+  padding-block: clamp(4.5rem, 10vw, 7rem) 7rem; /* espaço para a barra do celular */
+}
+.fechamento :focus-visible { outline-color: var(--latao); }
+.fechamento__grade { display: grid; gap: 3.5rem; }
+.fechamento__endereco { margin-top: 1.25rem; font-size: 1.25rem; line-height: 1.5; }
+
+.horarios { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.horarios caption {
+  text-align: left; padding-bottom: 0.75rem;
+  font-family: var(--titulo); font-weight: 500; font-size: 1.375rem;
+}
+.horarios th,
+.horarios td { padding: 0.7rem 0; border-bottom: 1px solid var(--linha-clara); color: rgba(244, 240, 232, 0.78); }
+.horarios th { text-align: left; font-weight: 400; }
+.horarios td { text-align: right; }
+/* Dia de hoje: em destaque, com um fio de latão à esquerda */
+.horarios tr.hoje th,
+.horarios tr.hoje td { color: var(--creme); font-weight: 600; }
+.horarios tr.hoje th { box-shadow: inset 2px 0 0 var(--latao); padding-left: 0.75rem; }
+.hoje__rotulo {
+  margin-left: 0.6rem; padding: 0.1rem 0.5rem;
+  border: 1px solid var(--latao); border-radius: 999px;
+  font-size: 0.75rem; font-weight: 500;
+}
+
+.fechamento__legal {
+  padding-top: 2rem; border-top: 1px solid var(--linha-clara);
+  font-size: 0.8125rem; color: rgba(244, 240, 232, 0.6);
+}
+
+@media (min-width: 960px) {
+  .fechamento { padding-bottom: 4rem; }
+  .fechamento__grade { grid-template-columns: 1fr 1fr; column-gap: 6rem; align-items: start; }
+  .fechamento__legal { grid-column: 1 / -1; }
+}
+
+/* =========================================================
+   Barra fixa do WhatsApp (só celular)
+   ========================================================= */
+.barra-acao {
+  position: fixed; z-index: 40;
+  left: 1rem; right: 1rem; bottom: calc(1rem + env(safe-area-inset-bottom));
+  transform: translateY(160%);
+  transition: transform 0.35s var(--curva);
+}
+.barra-acao.mostrar { transform: none; }
+.barra-acao .botao { box-shadow: 0 8px 24px rgba(5, 5, 6, 0.28); }
+.barra-acao .botao:focus-visible { outline-color: var(--latao); }
+.icone-whatsapp { width: 1.25rem; height: 1.25rem; flex: none; }
+
+@media (min-width: 768px) {
+  .barra-acao { display: none; }
+}
+
+/* =========================================================
+   ANIMAÇÕES ESTILO APPLE
+   Regra de ouro: só mexemos em transform e opacity (a placa de
+   vídeo faz o trabalho, a rolagem não trava). Os estados
+   "escondidos" só valem com a classe .anima, que o JS coloca
+   no <html> quando o visitante NÃO pediu menos movimento.
+   ========================================================= */
+:root { --suave: cubic-bezier(0.16, 1, 0.3, 1); } /* começa rápido, termina macio */
+
+/* ---------- A. Abertura do nome ---------- */
+/* O nome sobe de trás de uma linha invisível (overflow) e o fio de latão se desenha */
+.anima .corte { overflow: hidden; }
+.corte__fio {
+  display: block; height: 1px; margin-top: 1.25rem;
+  background: var(--latao);
+  transform-origin: left center;
+}
+.anima .corte__camada { transform: translateY(108%); }
+.anima .corte__fio { transform: scaleX(0); }
+.anima .hero__base > * { opacity: 0; transform: translateY(24px); }
+
+.anima .hero.entrou .corte__camada { transform: none; transition: transform 1.3s var(--suave); }
+.anima .hero.entrou .corte__fio { transform: none; transition: transform 1.1s var(--suave) 0.45s; }
+.anima .hero.entrou .hero__base > * {
+  opacity: 1; transform: none;
+  transition: opacity 0.9s var(--suave), transform 0.9s var(--suave);
+}
+.anima .hero.entrou .hero__base > :nth-child(1) { transition-delay: 0.6s; }
+.anima .hero.entrou .hero__base > :nth-child(2) { transition-delay: 0.75s; }
+
+/* ---------- B. Manifesto: frase presa que acende palavra por palavra ---------- */
+.manifesto { position: relative; }
+.manifesto__palco {
+  display: grid; place-items: center;
+  min-height: 70svh;
+  padding: 4rem var(--borda);
+}
+.manifesto__frase {
+  max-width: 17ch;
+  font-family: var(--titulo); font-weight: 600;
+  font-size: clamp(2.6rem, 7.4vw, 6.25rem); line-height: 1.04;
+  text-align: center; text-wrap: balance;
+}
+/* Com animação: a seção fica alta e o palco gruda na tela enquanto a frase acende */
+.anima .manifesto { height: 220vh; height: 220svh; }
+@media (min-width: 960px) { .anima .manifesto { height: 260vh; height: 260svh; } }
+.anima .manifesto__palco {
+  position: sticky; top: var(--topo);
+  height: calc(100svh - var(--topo)); min-height: 0;
+}
+.palavra { color: rgba(5, 5, 6, 0.13); transition: color 0.35s ease; }
+.palavra.acesa { color: var(--preto); }
+
+/* ---------- C. Revelação dos blocos ao entrar na tela ---------- */
+.anima .revelar { opacity: 0; transform: translateY(32px); }
+.anima .revelar.visivel {
+  opacity: 1; transform: none;
+  transition: opacity 1s var(--suave), transform 1s var(--suave);
+  transition-delay: var(--atraso, 0s);
+}
+
+/* ---------- D. Números da casa ---------- */
+.numeros { padding-block: clamp(4rem, 9vw, 7rem); border-top: 1px solid var(--linha); }
+.numeros__titulo { font-size: clamp(1.75rem, 4vw, 2.5rem); }
+.numeros__lista {
+  list-style: none; margin: 2.5rem 0 0; padding: 0;
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2.5rem 1.5rem;
+}
+.numero { display: grid; gap: 0.5rem; align-content: start; padding-top: 1.25rem; border-top: 1px solid var(--latao); }
+.numero__valor {
+  font-family: var(--titulo); font-weight: 600;
+  font-size: clamp(3rem, 8vw, 5.25rem); line-height: 1;
+  font-variant-numeric: tabular-nums; white-space: nowrap;
+}
+.numero__valor small { font-size: 0.42em; font-weight: 500; }
+/* Largura fixa para o número não empurrar o "R$" e o "h" enquanto conta */
+.numero__valor [data-contar] { display: inline-block; text-align: right; }
+.numero__texto { color: var(--grafite); font-size: 0.9375rem; max-width: 16rem; }
+@media (min-width: 960px) {
+  .numeros__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+
+/* ---------- E. A seção preta abre de cartão para tela cheia ---------- */
+/* O JS muda --abre de 0 a 1 conforme a seção sobe. Recorte com cantos redondos
+   nas laterais que somem até ela ocupar a largura toda. */
+.anima .servicos {
+  --abre: 1;
+  clip-path: inset(0 calc((1 - var(--abre)) * var(--recuo, 1.25rem)) round calc((1 - var(--abre)) * 28px));
+}
+@media (min-width: 960px) {
+  .anima .servicos { --recuo: 5vw; }
+}
+
+/* =========================================================
+   Quem pediu menos movimento no aparelho: tudo parado
+   (o JS nem coloca a classe .anima, então nada fica escondido)
+   ========================================================= */
+/* ---------- F. Zoom na foto (seção "Cada detalhe, de perto") ----------
+   Sem animação: título, foto num cartão e crédito, um embaixo do outro. */
+.zoom { padding: clamp(4rem, 10vw, 7rem) 0; }
+.zoom__palco { display: grid; justify-items: center; gap: 1.5rem; padding: 0 var(--borda); }
+.zoom__titulo {
+  font-family: var(--titulo); font-weight: 600; text-align: center;
+  font-size: clamp(2.2rem, 6vw, 4.5rem); line-height: 1.05;
+}
+.zoom__quadro {
+  position: relative; margin: 0; overflow: hidden; border-radius: 20px;
+  width: min(100%, 1100px); aspect-ratio: 4 / 5; background: var(--preto);
+}
+@media (min-width: 960px) { .zoom__quadro { aspect-ratio: 16 / 10; } }
+/* object-position e transform-origin no mesmo ponto: a máquina encostando na nuca */
+.zoom__quadro img {
+  display: block; width: 100%; height: 100%;
+  object-fit: cover; object-position: 73% 58%;
+}
+.zoom__legenda {
+  position: absolute; left: clamp(1.25rem, 4vw, 3rem); bottom: clamp(1.25rem, 5vh, 3rem);
+  max-width: 14ch; color: #F4F0E8; font-family: var(--titulo); font-weight: 600;
+  font-size: clamp(1.8rem, 4.5vw, 3.5rem); line-height: 1.05;
+  text-shadow: 0 2px 24px rgba(5, 5, 6, 0.55);
+}
+.zoom__credito { font-size: 0.75rem; color: rgba(5, 5, 6, 0.6); }
+
+/* Com animação: a seção fica alta (3 telas) e o palco fica preso enquanto ela passa.
+   O JS escreve três números de 0 a 1 na seção:
+   --cheio (cartão vira tela cheia), --zoom (quanto aproxima) e --legenda (frase final). */
+.anima .zoom { height: 300vh; height: 300svh; padding: 0; }
+.anima .zoom__palco {
+  position: sticky; top: var(--topo); display: block; padding: 0; overflow: hidden;
+  height: calc(100vh - var(--topo)); height: calc(100svh - var(--topo));
+}
+.anima .zoom__titulo {
+  position: absolute; top: 6%; left: var(--borda); right: var(--borda); z-index: 2;
+  opacity: calc(1 - var(--cheio, 0) * 2.2);
+}
+.anima .zoom__quadro {
+  position: absolute; inset: 0; width: auto; aspect-ratio: auto; border-radius: 0;
+  --rx: 6%;
+  clip-path: inset(
+    calc((1 - var(--cheio, 0)) * 26%) calc((1 - var(--cheio, 0)) * var(--rx))
+    calc((1 - var(--cheio, 0)) * 6%)  calc((1 - var(--cheio, 0)) * var(--rx))
+    round calc((1 - var(--cheio, 0)) * 20px)
+  );
+}
+@media (min-width: 960px) { .anima .zoom__quadro { --rx: 16%; } }
+/* Sem will-change de propósito: assim o navegador redesenha a foto nítida a cada passo do zoom */
+.anima .zoom__quadro img { transform: scale(var(--zoom, 1)); transform-origin: 73% 58%; }
+.anima .zoom__legenda {
+  opacity: var(--legenda, 0);
+  transform: translateY(calc((1 - var(--legenda, 0)) * 16px));
+}
+.anima .zoom__credito {
+  position: absolute; right: var(--borda); bottom: 0.75rem; z-index: 2; margin: 0;
+  color: rgba(244, 240, 232, 0.8); opacity: var(--cheio, 0);
+}
+
+/* ---------- G. Topo de vidro ----------
+   No começo da página o topo some no creme (sem fundo, sem linha).
+   Quando a pessoa rola, o JS coloca .rolou e ele vira vidro fosco:
+   creme translúcido, a página embaçada passando por baixo e uma sombra fina. */
+.topo {
+  background: rgba(244, 240, 232, 0);
+  border-bottom-color: transparent;
+  -webkit-backdrop-filter: saturate(180%) blur(20px);
+  backdrop-filter: saturate(180%) blur(20px);
+  transition: background-color 0.45s var(--suave), border-color 0.45s var(--suave), box-shadow 0.45s var(--suave);
+}
+.topo.rolou {
+  background: rgba(244, 240, 232, 0.72);
+  border-bottom-color: var(--linha);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),   /* brilho fino na borda do vidro */
+    0 12px 32px -14px rgba(5, 5, 6, 0.22);       /* sombra que separa o topo da página */
+}
+/* Navegador sem vidro fosco: fundo quase sólido para o texto continuar legível */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topo.rolou { background: rgba(244, 240, 232, 0.97); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *,
+  *::before,
+  *::after { transition: none !important; animation: none !important; }
+}
