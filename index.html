@@ -12,6 +12,13 @@
   <meta property="og:description" content="Corte, barba e acabamento em ambiente climatizado. Agende pelo WhatsApp.">
   <meta property="og:type" content="website">
   <meta property="og:image" content="https://rickandrade1.github.io/mr-barber/assets/img/hero.jpg">
+  <meta property="og:image:alt" content="Cliente com uma toalha quente cobrindo o rosto, soltando vapor">
+  <meta property="og:url" content="https://rickandrade1.github.io/mr-barber/">
+  <meta property="og:locale" content="pt_BR">
+  <meta name="twitter:card" content="summary_large_image">
+
+  <!-- Ícone da aba do navegador -->
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 
   <!-- Fontes da marca: Oswald nos títulos, Manrope no texto -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -37,12 +44,20 @@
   <!-- Atalho para quem navega pelo teclado -->
   <a class="pular" href="#conteudo">Pular para o conteúdo</a>
 
-  <!-- Topo: marca, aviso de aberto/fechado e botão de agendar -->
+  <!-- Topo: marca, atalhos, aviso de aberto/fechado e botão de agendar.
+       data-agendar: o JS faz todo botão com essa marca levar a comanda junto. -->
   <header class="topo">
     <a class="topo__marca" href="#inicio">Mr. Barber</a>
-    <!-- O JS escreve aqui se a barbearia está aberta agora -->
-    <p class="status" data-status hidden></p>
-    <a class="botao botao--pequeno topo__botao" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agendar</a>
+    <!-- Atalhos: só em telas largas, onde há espaço -->
+    <nav class="topo__nav" aria-label="Seções da página">
+      <a href="#servicos">Serviços</a>
+      <a href="#equipe">Barbeiros</a>
+      <a href="#duvidas">Dúvidas</a>
+      <a href="#local">Endereço</a>
+    </nav>
+    <!-- O JS escreve se a barbearia está aberta agora (versão curta no celular). O toque leva aos horários. -->
+    <a class="status" data-status href="#horarios" hidden><span class="status__longo"></span><span class="status__curto"></span></a>
+    <a class="botao botao--pequeno topo__botao" data-agendar href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agendar</a>
   </header>
 
   <main id="conteudo">
@@ -53,8 +68,8 @@
       <!-- Nome gigante. aria-hidden: é desenho; o nome já está no topo da página. -->
       <div class="corte" aria-hidden="true">
         <div class="corte__camada">
-          <svg class="marca marca--larga" viewBox="0 -164 1000 168" focusable="false"><text x="0" y="0" font-size="198" textLength="1000" lengthAdjust="spacingAndGlyphs">MR. BARBER</text></svg>
-          <svg class="marca marca--alta" viewBox="0 -4 1000 536" focusable="false"><text x="0" y="246" font-size="304">MR.</text><text x="0" y="528" font-size="304" textLength="1000" lengthAdjust="spacingAndGlyphs">BARBER</text></svg>
+          <svg class="marca marca--larga" viewBox="10.5 -164 983 168" focusable="false"><text x="0" y="0" font-size="198" textLength="1000" lengthAdjust="spacingAndGlyphs">MR. BARBER</text></svg>
+          <svg class="marca marca--alta" viewBox="19 -4 970 536" focusable="false"><text x="4.75" y="246" font-size="304">MR.</text><text x="0" y="528" font-size="304" textLength="1000" lengthAdjust="spacingAndGlyphs">BARBER</text></svg>
         </div>
         <!-- Fio de latão que se desenha embaixo do nome na abertura -->
         <span class="corte__fio"></span>
@@ -65,11 +80,10 @@
         <div class="hero__lado">
           <p class="hero__texto">Corte, barba e acabamento em ambiente climatizado, na Rua das Navalhas, Centro de Anápolis. Com hora marcada ou por ordem de chegada.</p>
           <div class="hero__acoes">
-            <a class="botao" id="hero-cta" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agende seu horário</a>
+            <a class="botao" id="hero-cta" data-agendar data-rotulo href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agende seu horário</a>
             <a class="link" href="#servicos">Montar meu atendimento</a>
           </div>
         </div>
-        <!-- Dica de interação: o JS troca o texto no celular -->
       </div>
     </section>
 
@@ -77,7 +91,7 @@
          conforme a rolagem (técnica das páginas da Apple). Sem JS, aparece inteira. -->
     <section class="manifesto" aria-label="O jeito Mr. Barber">
       <div class="manifesto__palco">
-        <p class="manifesto__frase" data-acender>Toalha quente. Navalha afiada. Conversa boa. E nenhuma pressa para sair da cadeira.</p>
+        <p class="manifesto__frase" data-acender>Toalha quente. Navalha afiada. Conversa boa. E&nbsp;nenhuma pressa para sair da cadeira.</p>
       </div>
     </section>
 
@@ -93,19 +107,17 @@
             <li><h3>Corte e barba</h3><p>Tesoura, máquina e acabamento na navalha, no seu tempo.</p></li>
             <li><h3>Óleos essenciais</h3><p>Fecham o cuidado e deixam a barba macia.</p></li>
           </ol>
-          <p class="ritual__nota">Toalha quente (R$ 15) e óleos essenciais (R$ 20) são adicionais e entram em qualquer serviço.</p>
+          <p class="ritual__nota">Toalha quente (R$&nbsp;15) e óleos essenciais (R$&nbsp;20) são adicionais e entram em qualquer serviço.</p>
         </div>
 
         <div class="ritual__fotos">
-          <!-- Foto larga: no máximo 960px na tela para ficar nítida (o arquivo tem 1920px) -->
+          <!-- Foto larga: no máximo 960px na tela para ficar nítida (o arquivo tem 1600px) -->
           <figure class="foto foto--larga">
-            <img src="assets/img/hero.jpg" alt="Cliente com uma toalha quente cobrindo o rosto, soltando vapor" width="1920" height="1080" loading="lazy">
-            <figcaption class="foto__falta">Coloque aqui assets/img/hero.jpg</figcaption>
+            <img src="assets/img/hero.jpg" alt="Cliente com uma toalha quente cobrindo o rosto, soltando vapor" width="1600" height="900" loading="lazy">
           </figure>
           <!-- Foto em pé: no máximo 424px na tela (o arquivo tem 848px) -->
           <figure class="foto foto--alta">
             <img src="assets/img/experiencia.jpg" alt="Gaveta de madeira aberta com tesoura, navalha, pincel de barba e frascos de óleo" width="848" height="1060" loading="lazy">
-            <figcaption class="foto__falta">Coloque aqui assets/img/experiencia.jpg</figcaption>
           </figure>
         </div>
       </div>
@@ -113,16 +125,19 @@
 
     <!-- 2a. Zoom: a foto fica presa na tela e, enquanto a pessoa rola,
          abre de cartão para a tela cheia e chega perto da máquina na nuca.
-         Foto: Mostafa Meraji (Pexels, uso livre). Arquivo com 3456px de largura para ficar nítido no zoom. -->
+         Foto: Mostafa Meraji (Pexels, uso livre). Arquivo com 3456px de largura para ficar nítido no zoom.
+         No celular vai uma cópia de 2400px: quase metade do peso e ainda nítida na tela pequena. -->
     <section class="zoom" aria-labelledby="zoom-titulo">
       <div class="zoom__palco">
         <h2 id="zoom-titulo" class="zoom__titulo">Cada detalhe, de perto.</h2>
         <figure class="zoom__quadro">
-          <img src="assets/img/aproximacao.webp" width="3456" height="5184" loading="lazy" decoding="async"
-               alt="Barbeiro de tranças e barba passando a máquina na nuca de um cliente de cabelo descolorido">
+          <picture>
+            <source media="(max-width: 767.98px)" srcset="assets/img/aproximacao-celular.webp" width="2400" height="3600">
+            <img src="assets/img/aproximacao.webp" width="3456" height="5184" loading="lazy" decoding="async"
+                 alt="Barbeiro de tranças e barba passando a máquina na nuca de um cliente de cabelo descolorido">
+          </picture>
           <figcaption class="zoom__legenda">Acabamento na máquina, fio a fio.</figcaption>
         </figure>
-        <p class="zoom__credito">Foto: Mostafa Meraji / Pexels</p>
       </div>
     </section>
 
@@ -152,30 +167,30 @@
 
         <form class="monte" id="monte">
           <div class="cardapio">
-            <p class="cardapio__combo"><strong>Corte e barba juntos saem por R$ 70.</strong> O desconto de R$ 5 entra sozinho na comanda.</p>
+            <p class="cardapio__combo"><strong>Corte e barba juntos saem por R$&nbsp;70.</strong> O desconto de R$&nbsp;5 entra sozinho na comanda.</p>
 
             <fieldset class="grupo">
               <legend>Principais</legend>
-              <label class="item"><input type="checkbox" name="servico" value="corte" data-nome="corte" data-preco="40"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Corte</span><span class="item__preco">R$ 40</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="barba" data-nome="barba" data-preco="35"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Barba</span><span class="item__preco">R$ 35</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="corte-infantil" data-nome="corte infantil" data-preco="35"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Corte infantil</span><span class="item__preco">R$ 35</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="corte" data-nome="corte" data-preco="40"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Corte</span><span class="item__preco">R$&nbsp;40</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="barba" data-nome="barba" data-preco="35"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Barba</span><span class="item__preco">R$&nbsp;35</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="corte-infantil" data-nome="corte infantil" data-preco="35"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Corte infantil</span><span class="item__preco">R$&nbsp;35</span></label>
             </fieldset>
 
             <fieldset class="grupo">
               <legend>Complementares</legend>
-              <label class="item"><input type="checkbox" name="servico" value="sobrancelha" data-nome="sobrancelha" data-preco="10"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Sobrancelha</span><span class="item__preco">R$ 10</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="bigode" data-nome="bigode" data-preco="15"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Bigode</span><span class="item__preco">R$ 15</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="pigmentacao" data-nome="pigmentação" data-preco="30"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Pigmentação</span><span class="item__preco">R$ 30</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="depilacao" data-nome="depilação com cera" data-preco="20"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Depilação com cera</span><span class="item__preco">R$ 20</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="sobrancelha" data-nome="sobrancelha" data-preco="10"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Sobrancelha</span><span class="item__preco">R$&nbsp;10</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="bigode" data-nome="bigode" data-preco="15"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Bigode</span><span class="item__preco">R$&nbsp;15</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="pigmentacao" data-nome="pigmentação" data-preco="30"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Pigmentação</span><span class="item__preco">R$&nbsp;30</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="depilacao" data-nome="depilação com cera" data-preco="20"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Depilação com cera</span><span class="item__preco">R$&nbsp;20</span></label>
             </fieldset>
 
             <fieldset class="grupo">
               <legend>Adicionais</legend>
-              <label class="item"><input type="checkbox" name="servico" value="toalha" data-nome="toalha quente" data-preco="15"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Toalha quente</span><span class="item__preco">R$ 15</span></label>
-              <label class="item"><input type="checkbox" name="servico" value="oleos" data-nome="óleos essenciais" data-preco="20"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Óleos essenciais</span><span class="item__preco">R$ 20</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="toalha" data-nome="toalha quente" data-preco="15"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Toalha quente</span><span class="item__preco">R$&nbsp;15</span></label>
+              <label class="item"><input type="checkbox" name="servico" value="oleos" data-nome="óleos essenciais" data-preco="20"><span class="item__caixa" aria-hidden="true"></span><span class="item__nome">Óleos essenciais</span><span class="item__preco">R$&nbsp;20</span></label>
             </fieldset>
 
-            <p class="cardapio__produto">Pomada modeladora por R$ 25, à venda na barbearia.</p>
+            <p class="cardapio__produto">Pomada modeladora por R$&nbsp;25, à venda na barbearia.</p>
           </div>
 
           <!-- A comanda: papel que se preenche conforme o visitante marca -->
@@ -192,24 +207,33 @@
               <!-- aria-live: leitores de tela anunciam o total quando ele muda -->
               <div class="comanda__total" aria-live="polite">
                 <span>Total</span>
-                <strong id="monte-total">R$ 0</strong>
+                <strong id="monte-total">R$&nbsp;0</strong>
               </div>
 
-              <label class="comanda__barbeiro">
-                <span>Barbeiro</span>
-                <select name="barbeiro">
-                  <option value="">Sem preferência</option>
-                  <option value="Richard">Richard</option>
-                  <option value="Martim">Martim</option>
-                </select>
-              </label>
+              <div class="comanda__campos">
+                <label class="comanda__campo">
+                  <span>Barbeiro</span>
+                  <select name="barbeiro">
+                    <option value="">Sem preferência</option>
+                    <option value="Richard">Richard</option>
+                    <option value="Martim">Martim</option>
+                  </select>
+                </label>
+                <!-- O JS mostra este campo e coloca os próximos dias em que a casa abre -->
+                <label class="comanda__campo" id="campo-dia" hidden>
+                  <span>Dia</span>
+                  <select name="dia">
+                    <option value="">A combinar</option>
+                  </select>
+                </label>
+              </div>
 
               <div class="comanda__mensagem">
                 <p class="comanda__rotulo">Mensagem que vai para o WhatsApp</p>
                 <p class="comanda__previa" id="monte-previa">Olá, gostaria de agendar um horário na Mr. Barber.</p>
               </div>
 
-              <a class="botao botao--cheio" id="servicos-cta" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
+              <a class="botao botao--cheio" id="servicos-cta" data-agendar href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Enviar pelo WhatsApp</a>
             </div>
           </aside>
         </form>
@@ -217,14 +241,14 @@
     </section>
 
     <!-- 4. Como ser atendido e barbeiros -->
-    <section class="secao equipe" aria-labelledby="equipe-titulo">
+    <section class="secao equipe" id="equipe" aria-labelledby="equipe-titulo">
       <div class="wrap equipe__grade">
         <div>
           <h2 id="equipe-titulo">Duas formas de ser atendido</h2>
           <div class="formas">
             <div class="forma">
               <h3>Com hora marcada</h3>
-              <p>Escolha o dia e o horário numa conversa rápida pelo WhatsApp.</p>
+              <p>Escolha o dia na comanda e acerte o horário numa conversa rápida pelo WhatsApp.</p>
             </div>
             <div class="forma">
               <h3>Por ordem de chegada</h3>
@@ -238,14 +262,14 @@
           <h2 class="equipe__sub">Quem cuida de você</h2>
           <ul class="barbeiros">
             <li>
-              <a class="barbeiro" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20com%20o%20Richard%20na%20Mr.%20Barber." target="_blank" rel="noopener">
+              <a class="barbeiro" data-agendar="Richard" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20com%20o%20Richard%20na%20Mr.%20Barber." target="_blank" rel="noopener">
                 <span class="barbeiro__nome" data-nome="Richard">Richard<span class="barbeiro__risco" aria-hidden="true"></span></span>
                 <span class="barbeiro__info">Cortes clássicos e acabamento na navalha.</span>
                 <span class="barbeiro__acao">Agendar com Richard</span>
               </a>
             </li>
             <li>
-              <a class="barbeiro" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20com%20o%20Martim%20na%20Mr.%20Barber." target="_blank" rel="noopener">
+              <a class="barbeiro" data-agendar="Martim" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20com%20o%20Martim%20na%20Mr.%20Barber." target="_blank" rel="noopener">
                 <span class="barbeiro__nome" data-nome="Martim">Martim<span class="barbeiro__risco" aria-hidden="true"></span></span>
                 <span class="barbeiro__info">Barba desenhada e cortes modernos.</span>
                 <span class="barbeiro__acao">Agendar com Martim</span>
@@ -257,7 +281,7 @@
     </section>
 
     <!-- 5. Perguntas frequentes e depoimentos -->
-    <section class="secao duvidas" aria-labelledby="duvidas-titulo">
+    <section class="secao duvidas" id="duvidas" aria-labelledby="duvidas-titulo">
       <div class="wrap duvidas__grade">
         <!-- Sanfona com <details>: funciona sem JS -->
         <div>
@@ -273,11 +297,11 @@
             </details>
             <details>
               <summary>Vocês atendem crianças?</summary>
-              <p>Sim. O corte infantil custa R$ 35.</p>
+              <p>Sim. O corte infantil custa R$&nbsp;35.</p>
             </details>
             <details>
               <summary>A toalha quente e os óleos estão inclusos?</summary>
-              <p>São adicionais: toalha quente R$ 15 e óleos essenciais R$ 20.</p>
+              <p>São adicionais: toalha quente R$&nbsp;15 e óleos essenciais R$&nbsp;20.</p>
             </details>
             <!-- Formas de pagamento fictícias (projeto conceito) -->
             <details>
@@ -315,12 +339,12 @@
       <div>
         <h2 id="local-titulo">Visite a Mr. Barber</h2>
         <p class="fechamento__endereco">Rua das Navalhas, Centro<br>Anápolis (GO)</p>
-        <p class="status status--escuro" data-status hidden></p>
-        <a class="botao botao--claro" id="final-cta" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agende seu horário</a>
+        <p class="status status--escuro" data-status hidden><span class="status__longo"></span><span class="status__curto"></span></p>
+        <a class="botao botao--claro" id="final-cta" data-agendar data-rotulo href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener">Agende seu horário</a>
       </div>
 
       <!-- data-dia: 1 = segunda ... 6 = sábado, 0 = domingo (o JS marca o dia de hoje) -->
-      <table class="horarios">
+      <table class="horarios" id="horarios">
         <caption>Horário de funcionamento</caption>
         <tbody>
           <tr data-dia="1"><th scope="row">Segunda</th><td>8h às 19h</td></tr>
@@ -333,14 +357,13 @@
         </tbody>
       </table>
 
-      <p class="fechamento__legal">© 2026 Mr. Barber. Projeto conceito para portfólio: barbearia fictícia, com endereço e WhatsApp inventados.</p>
+      <p class="fechamento__legal">© 2026 Mr. Barber. Projeto conceito para portfólio: barbearia fictícia, com endereço e WhatsApp inventados. Foto da máquina na nuca: Mostafa&nbsp;Meraji&nbsp;/&nbsp;Pexels.</p>
     </div>
   </footer>
 
-  <!-- Barra fixa do WhatsApp (só celular). Depois que a comanda tem serviços, ela leva a comanda junto. -->
-  <!-- Ícone do WhatsApp (Simple Icons, CC0) na cor do texto do botão -->
+  <!-- Barra fixa do WhatsApp (só celular). Ícone: Simple Icons, CC0, na cor do texto do botão -->
   <nav class="barra-acao" aria-label="Agendar">
-    <a class="botao botao--cheio" id="barra-cta" href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener"><svg class="icone-whatsapp" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span id="barra-texto">Agende seu horário</span></a>
+    <a class="botao botao--cheio" id="barra-cta" data-agendar href="https://wa.me/5562900000000?text=Ol%C3%A1%2C%20gostaria%20de%20agendar%20um%20hor%C3%A1rio%20na%20Mr.%20Barber." target="_blank" rel="noopener"><svg class="icone-whatsapp" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z"/></svg><span data-rotulo>Agende seu horário</span></a>
   </nav>
 
   <script src="script.js" defer></script>

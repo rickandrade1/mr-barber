@@ -2,29 +2,23 @@
    Mr. Barber — comportamentos da página (versão Apple)
    ========================================================= */
 
-// Avisa o CSS que o JS está ativo
-document.documentElement.classList.add('js');
-
 // No iPhone, o :active do CSS só responde ao toque se existir um ouvinte de toque
 document.addEventListener('touchstart', () => {}, { passive: true });
 
-// O visitante pediu "reduzir movimento" no aparelho?
-const menosMovimento = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
 const NUMERO_WHATSAPP = '5562900000000'; // fictício (projeto conceito)
-const MENSAGEM_PADRAO = 'Olá, gostaria de agendar um horário na Mr. Barber.';
 
 /* =========================================================
-   2. Aberto agora? (horário de Anápolis, mesmo fuso de Brasília)
+   1. Aberto agora? (horário de Anápolis, mesmo fuso de Brasília)
    Segunda a sábado, das 8h às 19h. Domingo fechado.
    ========================================================= */
+const FUSO = 'America/Sao_Paulo';
 const ABRE = 8 * 60;   // 8h em minutos
 const FECHA = 19 * 60; // 19h em minutos
 const DIAS_EN = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
 
 const agoraEmAnapolis = () => {
   const partes = new Intl.DateTimeFormat('en-US', {
-    timeZone: 'America/Sao_Paulo', weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
+    timeZone: FUSO, weekday: 'short', hour: 'numeric', minute: 'numeric', hourCycle: 'h23',
   }).formatToParts(new Date());
   const pegar = (tipo) => partes.find((parte) => parte.type === tipo).value;
   return { dia: DIAS_EN.indexOf(pegar('weekday')), minutos: Number(pegar('hour')) * 60 + Number(pegar('minute')) };
@@ -35,14 +29,20 @@ const atualizarStatus = () => {
   const diaUtil = dia >= 1 && dia <= 6;
   const aberto = diaUtil && minutos >= ABRE && minutos < FECHA;
 
-  let texto;
-  if (aberto) texto = 'Aberto agora, até as 19h';
-  else if (diaUtil && minutos < ABRE) texto = 'Fechado agora. Abre hoje às 8h';
-  else if (dia >= 1 && dia <= 5) texto = 'Fechado agora. Abre amanhã às 8h';
-  else texto = 'Fechado agora. Abre segunda às 8h';
+  // Duas versões do aviso: no celular estreito a longa partia o topo em duas linhas
+  let longo = 'Aberto agora, até as 19h';
+  let curto = 'Aberto até as 19h';
+  if (!aberto) {
+    let quando = 'segunda'; // sábado à noite e domingo
+    if (diaUtil && minutos < ABRE) quando = 'hoje';
+    else if (dia >= 1 && dia <= 5) quando = 'amanhã';
+    curto = `Abre ${quando} às 8h`;
+    longo = `Fechado agora. ${curto}`;
+  }
 
   document.querySelectorAll('[data-status]').forEach((el) => {
-    el.textContent = texto;
+    el.querySelector('.status__longo').textContent = longo;
+    el.querySelector('.status__curto').textContent = curto;
     el.dataset.aberto = String(aberto);
     el.hidden = false;
   });
@@ -64,42 +64,69 @@ setInterval(atualizarStatus, 60 * 1000); // confere de novo a cada minuto
 const campoData = document.querySelector('[data-hoje]');
 if (campoData) {
   campoData.textContent = new Intl.DateTimeFormat('pt-BR', {
-    timeZone: 'America/Sao_Paulo', weekday: 'long', day: 'numeric', month: 'long',
+    timeZone: FUSO, weekday: 'long', day: 'numeric', month: 'long',
   }).format(new Date());
 }
 
 /* =========================================================
-   3. Fotos que ainda não estão na pasta: mostra onde salvar
-   ========================================================= */
-document.querySelectorAll('.foto img').forEach((img) => {
-  const marcarVazia = () => img.closest('.foto').classList.add('foto--vazia');
-  img.addEventListener('error', marcarVazia);
-  if (img.complete && img.naturalWidth === 0) marcarVazia();
-});
-
-/* =========================================================
-   4. Monte seu atendimento: a comanda se preenche sozinha
+   2. Monte seu atendimento: a comanda se preenche sozinha
    ========================================================= */
 const DESCONTO_COMBO = 5; // corte + barba sai R$ 5 mais barato
 const formulario = document.getElementById('monte');
-const botaoBarra = document.getElementById('barra-cta');
-const textoBarra = document.getElementById('barra-texto');
 
 if (formulario) {
   const caixas = [...formulario.querySelectorAll('input[name="servico"]')];
   const escolhaBarbeiro = formulario.querySelector('select[name="barbeiro"]');
+  const escolhaDia = formulario.querySelector('select[name="dia"]');
   const listaComanda = document.getElementById('comanda-itens');
   const avisoVazia = document.getElementById('comanda-vazia');
   const campoTotal = document.getElementById('monte-total');
   const previa = document.getElementById('monte-previa');
-  const botaoAgendar = document.getElementById('servicos-cta');
+  const botoesAgendar = document.querySelectorAll('[data-agendar]'); // todos os botões de agendar da página
+  const rotulos = document.querySelectorAll('[data-rotulo]');        // os que dizem "Agende seu horário"
   let ultimoTotal = 0;
   let jaNaComanda = new Set(); // para animar só a linha que acabou de entrar
+
+  // Preço na tela: \u00a0 é um espaço que não deixa "R$" e o número se separarem
+  const reais = (valor) => `R$\u00a0${valor}`;
+
+  // Campo "Dia": os próximos 6 dias em que a casa abre, começando por hoje
+  const preencherDias = () => {
+    const { dia: hoje, minutos } = agoraEmAnapolis();
+    const formato = new Intl.DateTimeFormat('pt-BR', { timeZone: FUSO, weekday: 'long', day: '2-digit', month: '2-digit' });
+    const UM_DIA = 24 * 60 * 60 * 1000; // em milissegundos
+    for (let i = 0; escolhaDia.options.length <= 6; i += 1) {
+      const domingo = (hoje + i) % 7 === 0;
+      const tarde = i === 0 && minutos > FECHA - 60; // falta menos de 1 hora para fechar
+      if (domingo || tarde) continue;
+      let [nome, data] = formato.format(new Date(Date.now() + i * UM_DIA)).split(', '); // "sexta-feira", "18/12"
+      if (i === 0) nome = 'hoje';
+      if (i === 1) nome = 'amanhã';
+      nome = nome.replace('-feira', '');
+      escolhaDia.add(new Option(`${nome[0].toUpperCase()}${nome.slice(1)}, ${data}`, `${nome}, ${data}`));
+    }
+    document.getElementById('campo-dia').hidden = false;
+  };
+  preencherDias();
 
   // Junta os nomes como se fala: "corte", "corte e barba", "corte, barba e toalha quente"
   const juntarNomes = (nomes) => {
     if (nomes.length <= 1) return nomes.join('');
     return `${nomes.slice(0, -1).join(', ')} e ${nomes[nomes.length - 1]}`;
+  };
+
+  // Escreve a mensagem do WhatsApp com tudo o que foi escolhido
+  const montarMensagem = (marcados, total, barbeiro) => {
+    const partes = [];
+    if (marcados.length > 0) {
+      const nomes = marcados.map((caixa) => caixa.dataset.nome);
+      partes.push(`Olá, gostaria de agendar na Mr. Barber: ${juntarNomes(nomes)}.`, `Total: R$ ${total}.`);
+      if (barbeiro) partes.push(`Barbeiro: ${barbeiro}.`);
+    } else {
+      partes.push(`Olá, gostaria de agendar um horário ${barbeiro ? `com o ${barbeiro} ` : ''}na Mr. Barber.`);
+    }
+    if (escolhaDia.value) partes.push(`Dia: ${escolhaDia.value}.`);
+    return partes.join(' ');
   };
 
   // Uma linha da comanda: nome ..... valor
@@ -126,19 +153,19 @@ if (formulario) {
     const agora = new Set();
     marcados.forEach((caixa) => {
       const nova = !jaNaComanda.has(caixa.value);
-      listaComanda.append(linha(caixa.dataset.nome, `R$ ${caixa.dataset.preco}`, nova ? 'nova' : ''));
+      listaComanda.append(linha(caixa.dataset.nome, reais(caixa.dataset.preco), nova ? 'nova' : ''));
       agora.add(caixa.value);
     });
     if (temCombo) {
       const nova = !jaNaComanda.has('combo');
-      listaComanda.append(linha('desconto do combo', `− R$ ${DESCONTO_COMBO}`, `comanda__desconto${nova ? ' nova' : ''}`));
+      listaComanda.append(linha('desconto do combo', `−\u00a0${reais(DESCONTO_COMBO)}`, `comanda__desconto${nova ? ' nova' : ''}`));
       agora.add('combo');
     }
     jaNaComanda = agora;
     avisoVazia.hidden = marcados.length > 0;
 
     // Total com um pequeno "toque" quando muda
-    campoTotal.textContent = `R$ ${total}`;
+    campoTotal.textContent = reais(total);
     if (total !== ultimoTotal) {
       campoTotal.classList.remove('mudou');
       void campoTotal.offsetWidth; // reinicia a animação
@@ -146,45 +173,39 @@ if (formulario) {
       ultimoTotal = total;
     }
 
-    // Monta a mensagem do WhatsApp
-    const barbeiro = escolhaBarbeiro.value;
-    let mensagem;
-    if (marcados.length === 0) {
-      mensagem = barbeiro
-        ? `Olá, gostaria de agendar um horário com o ${barbeiro} na Mr. Barber.`
-        : MENSAGEM_PADRAO;
-    } else {
-      const nomes = marcados.map((caixa) => caixa.dataset.nome);
-      mensagem = `Olá, gostaria de agendar na Mr. Barber: ${juntarNomes(nomes)}. Total: R$ ${total}.`;
-      if (barbeiro) mensagem += ` Barbeiro: ${barbeiro}.`;
-    }
-    previa.textContent = mensagem;
+    // A prévia mostra a mensagem como ela vai chegar no WhatsApp
+    previa.textContent = montarMensagem(marcados, total, escolhaBarbeiro.value).replaceAll('R$ ', 'R$\u00a0');
 
-    // encodeURIComponent troca espaços e acentos pelo formato que o link aceita
-    const link = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
-    botaoAgendar.href = link;
-
-    // A barra do celular leva a comanda junto quando há serviços marcados
-    if (botaoBarra && textoBarra) {
-      botaoBarra.href = link;
-      textoBarra.textContent = marcados.length > 0 ? `Enviar comanda: R$ ${total}` : 'Agende seu horário';
-    }
+    // Todo botão de agendar da página leva a comanda junto.
+    // data-agendar="Richard" fixa o barbeiro daquele botão; vazio, vale o escolhido na comanda.
+    botoesAgendar.forEach((botao) => {
+      const mensagem = montarMensagem(marcados, total, botao.dataset.agendar || escolhaBarbeiro.value);
+      // encodeURIComponent troca espaços e acentos pelo formato que o link aceita
+      botao.href = `https://wa.me/${NUMERO_WHATSAPP}?text=${encodeURIComponent(mensagem)}`;
+    });
+    rotulos.forEach((rotulo) => {
+      rotulo.textContent = marcados.length > 0 ? `Enviar comanda: ${reais(total)}` : 'Agende seu horário';
+    });
   };
 
   formulario.addEventListener('change', atualizar);
+  // Ao voltar do WhatsApp o navegador pode devolver os serviços marcados: a comanda se refaz
+  window.addEventListener('pageshow', atualizar);
   // Enter dentro do formulário não recarrega a página
   formulario.addEventListener('submit', (evento) => evento.preventDefault());
   atualizar();
 }
 
 /* =========================================================
-   5. Barra fixa do WhatsApp (celular)
+   3. Barra fixa do WhatsApp (celular)
    Aparece depois que o botão do hero sai da tela e some quando
    outro botão de agendar já está visível (nunca mostra dois juntos).
    ========================================================= */
 const botaoHero = document.getElementById('hero-cta');
 const outrosBotoes = [document.getElementById('servicos-cta'), document.getElementById('final-cta')].filter(Boolean);
 const barra = document.querySelector('.barra-acao');
+let fotoAberta = !document.documentElement.classList.contains('anima'); // sem animação, a foto já nasce aberta
+let pintarBarra = () => {}; // definida logo abaixo, se a barra existir
 
 if (botaoHero && barra) {
   let passouDoHero = false;
@@ -206,20 +227,25 @@ if (botaoHero && barra) {
   });
   outrosBotoes.forEach((botao) => observarOutros.observe(botao));
 
-  // Seção preta atrás da barra? Olha só uma faixa fina na altura do botão
+  // Seção preta ou foto escura atrás da barra? Olha só uma faixa fina na altura do botão
   const pretasAtras = new Set();
+  // A foto do zoom só conta como escura depois que abre (antes disso há creme em volta dela)
+  pintarBarra = () => {
+    const temPreto = [...pretasAtras].some((el) => !el.matches('.zoom__quadro') || fotoAberta);
+    barra.classList.toggle('sobre-preto', temPreto);
+  };
   const observarPretas = new IntersectionObserver((entradas) => {
     entradas.forEach((entrada) => {
       if (entrada.isIntersecting) pretasAtras.add(entrada.target);
       else pretasAtras.delete(entrada.target);
     });
-    barra.classList.toggle('sobre-preto', pretasAtras.size > 0);
+    pintarBarra();
   }, { rootMargin: '-94% 0px -5% 0px' });
-  document.querySelectorAll('.servicos, .fechamento').forEach((secao) => observarPretas.observe(secao));
+  document.querySelectorAll('.servicos, .fechamento, .zoom__quadro').forEach((secao) => observarPretas.observe(secao));
 }
 
 /* =========================================================
-   6. ANIMAÇÕES ESTILO APPLE
+   4. ANIMAÇÕES ESTILO APPLE
    A classe .anima já foi colocada no <html> pelo scriptzinho do
    <head> (só para quem não pediu menos movimento). Aqui avisamos
    que o script carregou e ligamos cada efeito.
@@ -231,7 +257,7 @@ if (comAnimacao) raiz.classList.add('anima-ok');
 // Limita um número entre mínimo e máximo
 const limitar = (valor, min = 0, max = 1) => Math.min(max, Math.max(min, valor));
 
-/* ---------- G. Topo de vidro ----------
+/* ---------- Topo de vidro ----------
    Passou de 8px de rolagem, o topo vira vidro fosco (classe .rolou).
    Funciona para todo mundo: é só aparência, quase sem movimento. */
 const cabecalho = document.querySelector('.topo');
@@ -244,6 +270,31 @@ const conferirVidro = () => {
 };
 window.addEventListener('scroll', conferirVidro, { passive: true });
 conferirVidro();
+
+/* ---------- Atalhos do topo ----------
+   Sublinha um atalho por vez: o da seção que passa pela "linha de leitura",
+   a 40% da altura da tela. No fim da página, em monitor alto, as últimas seções
+   aparecem juntas e não chegam a essa linha: ali vale o atalho clicado, se o
+   começo da seção dele está na tela, ou então o último (Endereço). */
+const atalhos = [...document.querySelectorAll('.topo__nav a')];
+const caixaDe = (atalho) => document.querySelector(atalho.hash).getBoundingClientRect();
+let atalhoAtual;
+const marcarAtalho = () => {
+  if (!atalhos[0]?.offsetParent) return; // celular: os atalhos não aparecem
+  const linha = window.innerHeight * 0.4;
+  const noFim = window.innerHeight + window.scrollY >= raiz.scrollHeight - 2;
+  const novo = noFim
+    ? atalhos.find((atalho) => atalho.hash === window.location.hash && caixaDe(atalho).top >= 0) || atalhos[atalhos.length - 1]
+    : atalhos.find((atalho) => caixaDe(atalho).top <= linha && caixaDe(atalho).bottom > linha);
+  if (novo === atalhoAtual) return; // só mexe quando muda
+  atalhoAtual?.removeAttribute('aria-current');
+  novo?.setAttribute('aria-current', 'location'); // o CSS sublinha quem tem aria-current
+  atalhoAtual = novo;
+};
+window.addEventListener('scroll', marcarAtalho, { passive: true });
+window.addEventListener('resize', marcarAtalho);
+window.addEventListener('hashchange', marcarAtalho); // clicou num atalho e a página não precisou rolar
+marcarAtalho();
 
 if (comAnimacao) {
   /* ---------- A. Abertura do nome ----------
@@ -354,6 +405,10 @@ if (comAnimacao) {
       zoom: 1 + (maximo - 1) * suavizar(limitar((p - 0.3) / 0.55)),
       legenda: limitar((p - 0.82) / 0.13),
     };
+    if (fotoAberta !== valores.cheio > 0.5) {
+      fotoAberta = !fotoAberta;
+      pintarBarra(); // o botão do celular troca de cor junto com a foto
+    }
     Object.entries(valores).forEach(([nome, valor]) => {
       const arredondado = Math.round(valor * 1000) / 1000;
       if (arredondado === ultimoZoom[nome]) return;

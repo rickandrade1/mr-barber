@@ -20,8 +20,11 @@
   --texto: 'Manrope', system-ui, sans-serif;
 
   --borda: clamp(1.25rem, 4vw, 3rem);   /* respiro nas laterais */
+  --largura: 94rem;                      /* largura máxima: topo, nome e seções terminam na mesma linha */
+  --margem: max(var(--borda), (100% - var(--largura)) / 2); /* respiro que cresce em tela muito larga */
   --topo: 64px;                          /* altura do topo fixo */
   --curva: cubic-bezier(0.2, 0.7, 0.2, 1);
+  --suave: cubic-bezier(0.16, 1, 0.3, 1); /* começa rápido, termina macio */
 }
 
 /* ---------- Base ---------- */
@@ -29,7 +32,10 @@
 *::before,
 *::after { box-sizing: border-box; }
 
-html { scroll-behavior: smooth; scroll-padding-top: calc(var(--topo) + 1rem); }
+html { scroll-behavior: smooth; scroll-padding-top: var(--topo); }
+
+/* O atributo hidden vence qualquer display (sem JS, nada pela metade na tela) */
+[hidden] { display: none !important; }
 
 body {
   margin: 0;
@@ -42,6 +48,7 @@ body {
 }
 
 img { max-width: 100%; display: block; }
+picture { display: contents; } /* só escolhe o arquivo; não ocupa lugar no layout */
 
 h1, h2, h3 {
   margin: 0;
@@ -52,23 +59,21 @@ h1, h2, h3 {
 
 h2 { font-size: clamp(2.25rem, 6vw, 3.75rem); font-weight: 600; }
 h3 { font-size: 1.25rem; }
+h2, h3 { text-wrap: balance; } /* linhas de tamanho parecido */
+/* Duas colunas em tela média: o título encolhe para não partir em três linhas */
+@media (min-width: 960px) and (max-width: 1199.98px) { h2 { font-size: clamp(2.75rem, 4.6vw, 3.4rem); } }
 
-p { margin: 0; }
+p { margin: 0; text-wrap: pretty; } /* sem palavra sozinha na última linha */
+.hero__texto, .cabeca p, .ritual__intro { text-wrap: balance; } /* textos curtos de abertura */
 
 a { color: inherit; }
 
 /* Foco visível em tudo que é clicável (preto no creme, latão no escuro) */
 :focus-visible { outline: 2px solid var(--preto); outline-offset: 3px; }
 
-.wrap { width: min(100% - 2 * var(--borda), 1200px); margin-inline: auto; }
+.wrap { width: min(100% - 2 * var(--borda), var(--largura)); margin-inline: auto; }
 
 .secao { padding-block: clamp(4.5rem, 11vw, 8.5rem); }
-
-/* Texto só para leitores de tela */
-.so-leitor {
-  position: absolute; width: 1px; height: 1px; overflow: hidden;
-  clip: rect(0 0 0 0); white-space: nowrap;
-}
 
 /* Atalho "pular para o conteúdo": aparece só com o teclado */
 .pular {
@@ -93,6 +98,7 @@ a { color: inherit; }
 .botao--claro:hover { background: var(--papel); }
 
 .link {
+  display: inline-flex; align-items: center; min-height: 44px; /* área de toque */
   font-weight: 600; text-decoration: underline;
   text-decoration-color: var(--latao); text-decoration-thickness: 1px; text-underline-offset: 5px;
 }
@@ -110,36 +116,75 @@ a { color: inherit; }
 .status[data-aberto="true"]::before { background: var(--latao); }
 .status--escuro { display: flex; color: rgba(244, 240, 232, 0.85); font-size: 0.9375rem; margin: 1.25rem 0 2rem; }
 
-/* ---------- Topo ---------- */
+/* ---------- Topo ----------
+   No começo da página ele some no creme (sem fundo, sem linha). Quando a
+   pessoa rola, o JS coloca .rolou e ele vira vidro fosco: creme translúcido,
+   a página embaçada passando por baixo e uma sombra fina. */
 .topo {
   position: sticky; top: 0; z-index: 50;
   height: var(--topo);
   display: flex; align-items: center; gap: 1rem;
-  padding-inline: var(--borda);
-  background: rgba(244, 240, 232, 0.92);
-  backdrop-filter: blur(8px);
-  border-bottom: 1px solid var(--linha);
+  padding-inline: var(--margem);
+  background: rgba(244, 240, 232, 0);
+  border-bottom: 1px solid transparent;
+  transition: background-color 0.45s var(--suave), border-color 0.45s var(--suave), box-shadow 0.45s var(--suave);
+}
+.topo.rolou {
+  background: rgba(244, 240, 232, 0.72);
+  /* Só desfoque: aumentar a saturação deixava o creme amarelado */
+  -webkit-backdrop-filter: blur(20px);
+  backdrop-filter: blur(20px);
+  box-shadow:
+    inset 0 -1px 0 rgba(255, 255, 255, 0.35),   /* brilho fino na borda do vidro */
+    0 12px 32px -14px rgba(5, 5, 6, 0.22);       /* sombra que separa o topo da página */
+}
+/* Navegador sem vidro fosco: fundo quase sólido para o texto continuar legível */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .topo.rolou { background: rgba(244, 240, 232, 0.97); }
 }
 .topo__marca {
+  display: inline-flex; align-items: center; min-height: 44px; /* área de toque */
   font-family: var(--titulo); font-weight: 600; font-size: 1.3rem;
   text-transform: uppercase; letter-spacing: 0.02em; text-decoration: none;
+  white-space: nowrap; /* o nome nunca parte em duas linhas */
 }
-.topo .status { margin-left: auto; text-align: right; line-height: 1.25; }
-.topo__botao { display: none; }
+.topo .status { margin-left: auto; min-height: 44px; white-space: nowrap; }
+.topo__botao,
+.topo__nav { display: none; }
+
+/* Aviso curto no celular ("Abre amanhã às 8h"); o completo quando há espaço */
+.status__curto { display: none; }
+@media (max-width: 479.98px) {
+  .topo .status__longo { display: none; }
+  .topo .status__curto { display: inline; }
+}
 
 @media (min-width: 640px) {
   .topo__botao { display: inline-flex; }
   .topo .status { font-size: 0.875rem; }
 }
 
+/* Atalhos: um fio de latão embaixo da seção que está na tela ou sob o mouse */
+@media (min-width: 1100px) {
+  .topo__nav { display: flex; gap: 1.75rem; margin-left: 1.75rem; }
+  .topo__nav a { display: inline-flex; align-items: center; min-height: 44px; font-size: 0.875rem; font-weight: 500; }
+}
+.topo__nav a,
+.topo .status {
+  text-decoration: underline transparent 1px; text-underline-offset: 6px;
+  transition: text-decoration-color 0.2s ease;
+}
+.topo__nav a:hover,
+.topo__nav a[aria-current],
+.topo .status:hover { text-decoration-color: var(--latao); }
+
 /* =========================================================
    1. Hero: o nome em destaque
    ========================================================= */
 .hero {
   min-height: calc(100svh - var(--topo));
-  max-width: 1600px; margin-inline: auto;
   display: flex; flex-direction: column;
-  padding: clamp(1.5rem, 5vh, 3rem) var(--borda) clamp(2rem, 5vh, 3rem);
+  padding: clamp(1.5rem, 5vh, 3rem) var(--margem) clamp(2rem, 5vh, 3rem);
 }
 
 /* Área do nome: as duas camadas ficam uma sobre a outra */
@@ -150,6 +195,11 @@ a { color: inherit; }
   user-select: none;
 }
 .corte__camada { color: var(--preto); }
+.corte__fio {
+  display: block; height: 1px; margin-top: 1.25rem;
+  background: var(--latao);
+  transform-origin: left center; /* na abertura ele se desenha da esquerda para a direita */
+}
 
 .marca { display: block; width: 100%; height: auto; overflow: visible; }
 .marca text { font-family: var(--titulo); font-weight: 600; fill: currentColor; }
@@ -169,8 +219,32 @@ a { color: inherit; }
 .hero__acoes { display: flex; flex-wrap: wrap; align-items: center; gap: 1rem 1.75rem; }
 
 @media (min-width: 960px) {
-  .hero__base { grid-template-columns: 1.1fr 1fr; align-items: end; column-gap: 4rem; }
-    .hero__lado { justify-self: end; }
+  /* Mesma divisão de Equipe, Dúvidas e Endereço: a coluna da direita começa sempre na mesma linha */
+  .hero__base { grid-template-columns: 1fr 1fr; align-items: end; column-gap: 6rem; }
+}
+
+/* Celular com tela baixa ou quase quadrada: aperta os espaços para o botão de agendar caber sem rolar */
+@media (max-width: 719.98px) and (max-height: 700px), (max-width: 719.98px) and (min-aspect-ratio: 7/10) {
+  .hero { padding-block: 0.5rem 1rem; }
+  .corte { padding-block: 0.5rem; }
+  .corte__fio { margin-top: 0.75rem; }
+  .hero__base { margin-top: 0.75rem; gap: 0.75rem; }
+  .hero__lado { gap: 1rem; }
+  .hero h1 { font-size: 1.75rem; }
+  .hero__texto { font-size: 0.9375rem; line-height: 1.5; }
+}
+/* Celular deitado: nome numa linha só, texto à esquerda e botões à direita */
+@media (orientation: landscape) and (max-height: 500px) {
+  .marca--alta { display: none; }
+  .marca--larga { display: block; }
+  .hero { padding-block: 0 1rem; }
+  .corte { padding-block: 0.5rem; }
+  .corte__fio { margin-top: 0.75rem; }
+  .hero__base { grid-template: "titulo acoes" auto "texto acoes" auto / 1fr auto; align-items: end; gap: 0.5rem 2.5rem; margin-top: 0.75rem; }
+  .hero__lado { display: contents; }
+  .hero h1 { grid-area: titulo; font-size: 1.75rem; }
+  .hero__texto { grid-area: texto; font-size: 0.875rem; line-height: 1.45; }
+  .hero__acoes { grid-area: acoes; flex-direction: column; align-items: stretch; gap: 0.25rem; }
 }
 
 /* =========================================================
@@ -207,12 +281,10 @@ a { color: inherit; }
   border: 6px solid var(--creme);
 }
 
-/* Foto que ainda não está na pasta: mostra onde salvar */
-.foto__falta { display: none; }
-.foto--vazia img { visibility: hidden; }
-.foto--vazia .foto__falta {
-  display: grid; place-items: center; position: absolute; inset: 0;
-  padding: 1rem; text-align: center; font-size: 0.8125rem; color: var(--apagado);
+/* Com o mouse em cima, a foto aproxima só 2,5% dentro da moldura */
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .foto img { transition: transform 0.7s var(--suave); }
+  .foto:hover img { transform: scale(1.025); }
 }
 
 @media (min-width: 960px) {
@@ -248,13 +320,16 @@ a { color: inherit; }
 .item {
   position: relative;
   display: grid; grid-template-columns: 1.25rem 1fr auto; align-items: center; gap: 1rem;
-  min-height: 58px; padding: 0.5rem 0.25rem;
+  min-height: 58px; padding: 0.5rem 0;
   border-top: 1px solid var(--linha-clara);
   cursor: pointer;
-  transition: background-color 0.2s ease;
+  --fundo: transparent;
+  background: var(--fundo);
+  box-shadow: -0.75rem 0 var(--fundo), 0.75rem 0 var(--fundo); /* o fundo passa 12px de cada lado do texto */
+  transition: background-color 0.2s ease, box-shadow 0.2s ease;
 }
 .grupo .item:last-of-type { border-bottom: 1px solid var(--linha-clara); }
-.item:hover { background: rgba(244, 240, 232, 0.04); }
+.item:hover { --fundo: rgba(244, 240, 232, 0.05); }
 
 /* A caixinha de verdade fica invisível, mas continua funcionando no teclado */
 .item input { position: absolute; opacity: 0; width: 1px; height: 1px; }
@@ -275,6 +350,13 @@ a { color: inherit; }
 .item input:focus-visible + .item__caixa { outline: 2px solid var(--latao); outline-offset: 3px; }
 .item__nome { font-weight: 500; }
 .item__preco { font-family: var(--titulo); font-weight: 500; font-size: 1.125rem; font-variant-numeric: tabular-nums; }
+
+/* Tela larga: os três grupos cabem de uma vez, ao lado da comanda */
+@media (min-width: 1200px) {
+  .cardapio { display: grid; grid-template-columns: 1fr 1fr; column-gap: 4rem; align-content: start; }
+  .cardapio__combo { grid-column: 1 / -1; }
+  .cardapio__produto { margin-top: 6.6rem; } /* na altura da primeira linha de Adicionais */
+}
 
 /* A comanda */
 .comanda__papel {
@@ -332,15 +414,17 @@ a { color: inherit; }
   to { transform: none; opacity: 1; }
 }
 
-.comanda__barbeiro { display: grid; gap: 0.4rem; margin-top: 1.5rem; font-size: 0.875rem; font-weight: 600; }
-.comanda__barbeiro select {
+/* Barbeiro e dia: lado a lado quando cabem, um embaixo do outro quando não */
+.comanda__campos { display: grid; grid-template-columns: repeat(auto-fit, minmax(11.5rem, 1fr)); gap: 1rem 0.75rem; margin-top: 1.5rem; }
+.comanda__campo { display: grid; gap: 0.4rem; font-size: 0.875rem; font-weight: 600; }
+.comanda__campo select {
   appearance: none; -webkit-appearance: none;
   min-height: 48px; padding: 0 2.5rem 0 0.9rem;
   font: inherit; font-weight: 500; font-size: 1rem; color: var(--preto);
   background: transparent url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%23050506' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 0.9rem center;
   border: 1px solid rgba(5, 5, 6, 0.3); border-radius: 4px;
 }
-.comanda__barbeiro select:focus-visible { outline-color: var(--preto); }
+.comanda__campo select:focus-visible { outline-color: var(--preto); }
 
 .comanda__mensagem {
   margin: 1.5rem 0;
@@ -353,10 +437,22 @@ a { color: inherit; }
 .comanda .botao:focus-visible { outline-color: var(--preto); }
 
 @media (min-width: 960px) {
-  .monte { grid-template-columns: 1fr minmax(340px, 400px); column-gap: 5rem; align-items: start; }
+  .monte { grid-template-columns: 1fr minmax(340px, 440px); column-gap: clamp(3rem, 6vw, 6rem); align-items: start; }
   .cardapio { grid-column: 1; }
   /* A comanda acompanha a rolagem só dentro da seção */
   .comanda { position: sticky; top: calc(var(--topo) + 1.5rem); }
+}
+/* Notebook com tela baixa: comanda mais compacta, para o botão de enviar ficar à vista */
+@media (min-width: 960px) and (max-height: 760px) {
+  .comanda { top: calc(var(--topo) + 1rem); }
+  .comanda__papel { padding-block: 1.25rem 1.5rem; }
+  .comanda__topo { padding-bottom: 0.75rem; }
+  .comanda__itens li { padding-top: 0.5rem; }
+  .comanda__total { margin-top: 0.75rem; padding-top: 0.75rem; }
+  .comanda__total strong { font-size: 2rem; }
+  .comanda__campos { margin-top: 1rem; }
+  .comanda__campo select { min-height: 44px; }
+  .comanda__mensagem { margin-block: 1rem; padding-block: 0.6rem; }
 }
 
 /* =========================================================
@@ -395,7 +491,8 @@ a { color: inherit; }
   color: var(--preto);
   transition: transform 0.45s var(--curva);
 }
-.barbeiro__nome::before { clip-path: polygon(0 0, 100% 0, 100% 30%, 0 75%); }
+/* A metade de cima invade 1% da de baixo: sem isso aparece um risco claro com o nome parado */
+.barbeiro__nome::before { clip-path: polygon(0 0, 100% 0, 100% 31%, 0 76%); }
 .barbeiro__nome::after { clip-path: polygon(0 75%, 100% 30%, 100% 100%, 0 100%); }
 .barbeiro__risco {
   position: absolute; inset: 0; z-index: 1;
@@ -416,7 +513,8 @@ a { color: inherit; }
   .formas { grid-template-columns: 1fr 1fr; }
 }
 @media (min-width: 960px) {
-  .equipe__grade { grid-template-columns: 1fr 1fr; column-gap: 6rem; align-items: start; }
+  /* first baseline: títulos de tamanhos diferentes apoiados na mesma linha */
+  .equipe__grade { grid-template-columns: 1fr 1fr; column-gap: 6rem; align-items: first baseline; }
   .equipe__sub { margin-top: 0; }
 }
 
@@ -451,11 +549,12 @@ a { color: inherit; }
 .depoimento blockquote {
   margin: 0;
   font-family: var(--titulo); font-weight: 500; font-size: clamp(1.375rem, 2.6vw, 1.75rem); line-height: 1.2;
+  text-wrap: balance;
 }
 .depoimento figcaption { margin-top: 0.6rem; font-size: 0.875rem; color: var(--apagado); }
 
 @media (min-width: 960px) {
-  .duvidas__grade { grid-template-columns: 1.15fr 1fr; column-gap: 6rem; align-items: start; }
+  .duvidas__grade { grid-template-columns: 1fr 1fr; column-gap: 6rem; align-items: first baseline; }
 }
 
 /* =========================================================
@@ -469,7 +568,7 @@ a { color: inherit; }
 .fechamento__grade { display: grid; gap: 3.5rem; }
 .fechamento__endereco { margin-top: 1.25rem; font-size: 1.25rem; line-height: 1.5; }
 
-.horarios { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.horarios { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; scroll-margin-top: 2rem; }
 .horarios caption {
   text-align: left; padding-bottom: 0.75rem;
   font-family: var(--titulo); font-weight: 500; font-size: 1.375rem;
@@ -526,16 +625,10 @@ a { color: inherit; }
    "escondidos" só valem com a classe .anima, que o JS coloca
    no <html> quando o visitante NÃO pediu menos movimento.
    ========================================================= */
-:root { --suave: cubic-bezier(0.16, 1, 0.3, 1); } /* começa rápido, termina macio */
 
 /* ---------- A. Abertura do nome ---------- */
 /* O nome sobe de trás de uma linha invisível (overflow) e o fio de latão se desenha */
 .anima .corte { overflow: hidden; }
-.corte__fio {
-  display: block; height: 1px; margin-top: 1.25rem;
-  background: var(--latao);
-  transform-origin: left center;
-}
 .anima .corte__camada { transform: translateY(108%); }
 .anima .corte__fio { transform: scaleX(0); }
 .anima .hero__base > * { opacity: 0; transform: translateY(24px); }
@@ -596,7 +689,7 @@ a { color: inherit; }
 .numero__valor small { font-size: 0.42em; font-weight: 500; }
 /* O JS reserva a largura do número final só enquanto ele conta */
 .numero__valor [data-contar] { display: inline-block; }
-.numero__texto { color: var(--grafite); font-size: 0.9375rem; max-width: 16rem; }
+.numero__texto { color: var(--grafite); font-size: 0.9375rem; max-width: 16rem; text-wrap: balance; }
 @media (min-width: 960px) {
   .numeros__lista { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
@@ -612,12 +705,8 @@ a { color: inherit; }
   .anima .servicos { --recuo: 5vw; }
 }
 
-/* =========================================================
-   Quem pediu menos movimento no aparelho: tudo parado
-   (o JS nem coloca a classe .anima, então nada fica escondido)
-   ========================================================= */
 /* ---------- F. Zoom na foto (seção "Cada detalhe, de perto") ----------
-   Sem animação: título, foto num cartão e crédito, um embaixo do outro. */
+   Sem animação: título e foto num cartão, um embaixo do outro. */
 .zoom { padding: clamp(4rem, 10vw, 7rem) 0; }
 .zoom__palco { display: grid; justify-items: center; gap: 1.5rem; padding: 0 var(--borda); }
 .zoom__titulo {
@@ -634,13 +723,17 @@ a { color: inherit; }
   display: block; width: 100%; height: 100%;
   object-fit: cover; object-position: 73% 58%;
 }
+/* Sombra que nasce da base da foto, para a legenda ler bem sobre o tecido claro */
+.zoom__quadro::after {
+  content: ""; position: absolute; inset: 45% 0 0; pointer-events: none;
+  background: linear-gradient(to top, rgba(5, 5, 6, 0.72), rgba(5, 5, 6, 0));
+}
 .zoom__legenda {
-  position: absolute; left: clamp(1.25rem, 4vw, 3rem); bottom: clamp(1.25rem, 5vh, 3rem);
-  max-width: 14ch; color: #F4F0E8; font-family: var(--titulo); font-weight: 600;
+  position: absolute; z-index: 1; left: var(--margem); bottom: clamp(1.25rem, 5vh, 3rem);
+  max-width: 14ch; color: var(--creme); font-family: var(--titulo); font-weight: 600;
   font-size: clamp(1.8rem, 4.5vw, 3.5rem); line-height: 1.05;
   text-shadow: 0 2px 24px rgba(5, 5, 6, 0.55);
 }
-.zoom__credito { font-size: 0.75rem; color: rgba(5, 5, 6, 0.6); }
 
 /* Celular: a legenda sobe para não ficar atrás da barra do WhatsApp */
 @media (max-width: 767.98px) {
@@ -675,37 +768,12 @@ a { color: inherit; }
   opacity: var(--legenda, 0);
   transform: translateY(calc((1 - var(--legenda, 0)) * 16px));
 }
-.anima .zoom__credito {
-  position: absolute; right: var(--borda); bottom: 0.75rem; z-index: 2; margin: 0;
-  color: rgba(244, 240, 232, 0.8); opacity: var(--cheio, 0);
-}
+.anima .zoom__quadro::after { opacity: var(--legenda, 0); }
 
-/* ---------- G. Topo de vidro ----------
-   No começo da página o topo some no creme (sem fundo, sem linha).
-   Quando a pessoa rola, o JS coloca .rolou e ele vira vidro fosco:
-   creme translúcido, a página embaçada passando por baixo e uma sombra fina. */
-.topo {
-  background: rgba(244, 240, 232, 0);
-  border-bottom-color: transparent;
-  -webkit-backdrop-filter: none;
-  backdrop-filter: none;
-  transition: background-color 0.45s var(--suave), border-color 0.45s var(--suave), box-shadow 0.45s var(--suave);
-}
-.topo.rolou {
-  background: rgba(244, 240, 232, 0.72);
-  /* Só desfoque: aumentar a saturação deixava o creme amarelado */
-  -webkit-backdrop-filter: blur(20px);
-  backdrop-filter: blur(20px);
-  border-bottom-color: var(--linha);
-  box-shadow:
-    inset 0 -1px 0 rgba(255, 255, 255, 0.35),   /* brilho fino na borda do vidro */
-    0 12px 32px -14px rgba(5, 5, 6, 0.22);       /* sombra que separa o topo da página */
-}
-/* Navegador sem vidro fosco: fundo quase sólido para o texto continuar legível */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .topo.rolou { background: rgba(244, 240, 232, 0.97); }
-}
-
+/* =========================================================
+   Quem pediu menos movimento no aparelho: tudo parado
+   (o JS nem coloca a classe .anima, então nada fica escondido)
+   ========================================================= */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   *,
@@ -718,9 +786,8 @@ a { color: inherit; }
   .botao:active, .barbeiro:active, .sanfona summary:active { transform: none !important; }
 }
 
-
 /* =========================================================
-   H. Toque e leitura (princípios de interface da Apple)
+   G. Toque e leitura (princípios de interface da Apple)
    ========================================================= */
 
 /* ---------- Resposta no toque ----------
@@ -728,22 +795,15 @@ a { color: inherit; }
    Desce rápido (0,1 s) e volta macio (0,35 s). */
 a, label, summary, select { touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .botao:active { transform: scale(0.97); transition-duration: 0.1s; }
-.item:active { background: rgba(244, 240, 232, 0.1); transition-duration: 0.05s; }
+.item:active { --fundo: rgba(244, 240, 232, 0.1); transition-duration: 0.05s; }
 .barbeiro, .sanfona summary { transition: transform 0.35s var(--curva); }
 .barbeiro:active, .sanfona summary:active { transform: scale(0.985); transition-duration: 0.1s; }
-
-/* Links de texto: mesma aparência, área de toque de 44px */
-.link { display: inline-flex; align-items: center; min-height: 44px; }
-.topo__marca { display: inline-flex; align-items: center; min-height: 44px; }
 
 /* ---------- Letras conforme o tamanho ----------
    Título grande fecha um pouco o espaço entre letras; texto pequeno abre. */
 h2, .hero h1, .manifesto__frase, .zoom__legenda { letter-spacing: -0.015em; }
-.status, .comanda__data, .comanda__rotulo, .zoom__credito,
+.status, .comanda__data, .comanda__rotulo,
 .depoimentos__aviso, .fechamento__legal { letter-spacing: 0.01em; }
-
-/* ---------- Topo: só a sombra separa, sem linha dura ---------- */
-.topo.rolou { border-bottom-color: transparent; }
 
 /* ---------- Perguntas abrem e fecham com suavidade ----------
    Pode clicar de novo no meio: volta do ponto em que está.
